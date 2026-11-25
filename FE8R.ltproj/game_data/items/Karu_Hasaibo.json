@@ -1,0 +1,108 @@
+[
+    {
+        "nid": "Karu_Hasaibo",
+        "name": "Hasaib\u014d",
+        "desc": "A crushing club wielded to break through even the heaviest armour.\n<green>Skills:</>Heavy, War Blow <orange>Element:</><icon>Earth</>\n<violet>Inflicts:</>Rock Punctures\n<red>Effective:</><icon>Frozen</><icon>Armor</>\n<pink>Misc:</>STR + DEF/2 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('DEF')//2)}</>).",
+        "icon_nid": null,
+        "icon_index": [
+            0,
+            0
+        ],
+        "components": [
+            [
+                "weapon",
+                null
+            ],
+            [
+                "target_enemy",
+                null
+            ],
+            [
+                "min_range",
+                1
+            ],
+            [
+                "max_range",
+                1
+            ],
+            [
+                "damage",
+                18
+            ],
+            [
+                "hit",
+                90
+            ],
+            [
+                "crit",
+                0
+            ],
+            [
+                "weight",
+                15
+            ],
+            [
+                "weapon_type",
+                "Axe"
+            ],
+            [
+                "weapon_rank",
+                "A"
+            ],
+            [
+                "wexp",
+                1
+            ],
+            [
+                "prf_unit",
+                [
+                    "Karu"
+                ]
+            ],
+            [
+                "item_tags",
+                [
+                    "Earth"
+                ]
+            ],
+            [
+                "statuses_on_hit",
+                [
+                    "Rock_Punctures"
+                ]
+            ],
+            [
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Frozen",
+                        "Armor"
+                    ],
+                    "effective_multiplier": 3,
+                    "effective_bonus_damage": 0,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ],
+            [
+                "alternate_damage_formula",
+                "STR_DEF_MID"
+            ],
+            [
+                "multi_status_on_equip",
+                [
+                    "Heavy",
+                    "War_Blow"
+                ]
+            ],
+            [
+                "multi_desc_skill",
+                [
+                    "Heavy",
+                    "War_Blow",
+                    "Rock_Punctures"
+                ]
+            ]
+        ]
+    }
+]

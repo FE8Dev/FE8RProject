@@ -1,0 +1,102 @@
+[
+    {
+        "nid": "Enma",
+        "name": "Enma",
+        "desc": "A powerful and legendary sword that kills the weak who wield it.\n<green>Skills:</>Lethal Edge, Flash Slash <orange>Element:</><icon>Dark</>\n<red>Very Effective:</><icon>Magic</><icon>Silence</>\n<pink>Misc:</>STR + SPD + SKL (<red>{e:(unit.get_stat('STR') + unit.get_stat('SPD') + unit.get_stat('SKL'))}</>).",
+        "icon_nid": "{LordGlenn} {ArchaneaIconProject} 2019",
+        "icon_index": [
+            8,
+            2
+        ],
+        "components": [
+            [
+                "weapon",
+                null
+            ],
+            [
+                "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
+                null
+            ],
+            [
+                "damage",
+                30
+            ],
+            [
+                "hit",
+                130
+            ],
+            [
+                "weapon_type",
+                "Sword"
+            ],
+            [
+                "weapon_rank",
+                "X"
+            ],
+            [
+                "weight",
+                30
+            ],
+            [
+                "crit",
+                50
+            ],
+            [
+                "min_range",
+                1
+            ],
+            [
+                "max_range",
+                4
+            ],
+            [
+                "battle_cast_anim",
+                "Tempest"
+            ],
+            [
+                "multi_status_on_equip",
+                [
+                    "Flash_Slash",
+                    "Lethal_Edge"
+                ]
+            ],
+            [
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Magic",
+                        "Silence"
+                    ],
+                    "effective_multiplier": 3,
+                    "effective_bonus_damage": 32,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ],
+            [
+                "alternate_damage_formula",
+                "STR_SPD_SKL_STRONG"
+            ],
+            [
+                "prf_unit",
+                [
+                    "Zoro"
+                ]
+            ],
+            [
+                "item_tags",
+                [
+                    "Dark"
+                ]
+            ],
+            [
+                "ignore_line_of_sight",
+                null
+            ]
+        ]
+    }
+]

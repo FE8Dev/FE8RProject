@@ -1,0 +1,105 @@
+[
+    {
+        "nid": "Entoilan_Dzemael_Spear",
+        "name": "Dzemael Spear",
+        "desc": "A three-pointed spear once carried by Knights of a Great House.\n<green>Skills:</>Lance Guard 2 <orange>Element:</><icon>Ice</>\n<violet>Inflicts:</><icon>Frozen</>\n<red>Effective:</><icon>Pirate</>\n<pink>Misc:</>STR + SKL/3 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL')//3)}</>).",
+        "icon_nid": null,
+        "icon_index": [
+            0,
+            0
+        ],
+        "components": [
+            [
+                "weapon",
+                null
+            ],
+            [
+                "target_enemy",
+                null
+            ],
+            [
+                "min_range",
+                1
+            ],
+            [
+                "max_range",
+                1
+            ],
+            [
+                "damage",
+                10
+            ],
+            [
+                "hit",
+                85
+            ],
+            [
+                "crit",
+                10
+            ],
+            [
+                "weight",
+                9
+            ],
+            [
+                "weapon_type",
+                "Lance"
+            ],
+            [
+                "weapon_rank",
+                "C"
+            ],
+            [
+                "wexp",
+                1
+            ],
+            [
+                "prf_unit",
+                [
+                    "Entoilan"
+                ]
+            ],
+            [
+                "item_tags",
+                [
+                    "Ice"
+                ]
+            ],
+            [
+                "statuses_on_hit",
+                [
+                    "Frozen"
+                ]
+            ],
+            [
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Pirate"
+                    ],
+                    "effective_multiplier": 3,
+                    "effective_bonus_damage": 0,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ],
+            [
+                "alternate_damage_formula",
+                "STR_SKL_WEAK"
+            ],
+            [
+                "multi_status_on_equip",
+                [
+                    "Lance_Guard_C"
+                ]
+            ],
+            [
+                "multi_desc_skill",
+                [
+                    "Lance_Guard_C",
+                    "Frozen"
+                ]
+            ]
+        ]
+    }
+]

@@ -1,0 +1,22 @@
+[
+    {
+        "nid": "Pair_Force_Effect",
+        "name": "Pair Force",
+        "desc": "<red>CA:</>Gain a bonus attack.\nRefresh this unit if unit kills an enemy, but cuts unit's stats by 90% for 1 turn.\n",
+        "icon_nid": "skill_icons",
+        "icon_index": [
+            15,
+            51
+        ],
+        "components": [
+            [
+                "combat_art",
+                "Pair_Force_Proc"
+            ],
+            [
+                "allowed_weapons",
+                "item_system.is_weapon(unit, item)"
+            ]
+        ]
+    }
+]

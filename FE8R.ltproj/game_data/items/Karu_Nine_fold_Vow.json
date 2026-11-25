@@ -1,0 +1,121 @@
+[
+    {
+        "nid": "Karu_Nine_fold_Vow",
+        "name": "Nine-fold Vow",
+        "desc": "When an Oath is bound to the soul, it becomes a vow, cutting with the approval of masters long dead.\n<green>Skills:</><icon>FSSS</> +4 SPD, Brave <orange>Element:</><icon>Fire</><icon>Wind</>\n<violet>Inflicts:</><icon>Seared</>\n<red>Effective:</><icon>Horse</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>STR + SKL (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL'))}</>).",
+        "icon_nid": null,
+        "icon_index": [
+            0,
+            0
+        ],
+        "components": [
+            [
+                "weapon",
+                null
+            ],
+            [
+                "target_enemy",
+                null
+            ],
+            [
+                "min_range",
+                1
+            ],
+            [
+                "max_range",
+                1
+            ],
+            [
+                "damage",
+                18
+            ],
+            [
+                "hit",
+                110
+            ],
+            [
+                "crit",
+                15
+            ],
+            [
+                "weight",
+                11
+            ],
+            [
+                "weapon_type",
+                "Sword"
+            ],
+            [
+                "weapon_rank",
+                "SS"
+            ],
+            [
+                "wexp",
+                1
+            ],
+            [
+                "prf_unit",
+                [
+                    "Karu"
+                ]
+            ],
+            [
+                "item_tags",
+                [
+                    "Fire",
+                    "Wind"
+                ]
+            ],
+            [
+                "statuses_on_hit",
+                [
+                    "Seared"
+                ]
+            ],
+            [
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Horse",
+                        "Flying",
+                        "Seared"
+                    ],
+                    "effective_multiplier": 3,
+                    "effective_bonus_damage": 0,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ],
+            [
+                "alternate_damage_formula",
+                "STR_SKL_STRONG"
+            ],
+            [
+                "stat_change",
+                [
+                    [
+                        "SPD",
+                        4
+                    ]
+                ]
+            ],
+            [
+                "brave",
+                null
+            ],
+            [
+                "multi_status_on_equip",
+                [
+                    "Flash_Step_SS"
+                ]
+            ],
+            [
+                "multi_desc_skill",
+                [
+                    "Flash_Step_SS",
+                    "Seared"
+                ]
+            ]
+        ]
+    }
+]

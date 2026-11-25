@@ -1,0 +1,101 @@
+[
+    {
+        "nid": "Lyrallia_Gust",
+        "name": "Gust",
+        "desc": "A simple Wind spell that Lyrallia teaches to students.\n<orange>Element:</><icon>Wind</> <red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</><icon>ASE</> MAG/2 + SPD/2 (Total Power:<red>{e:(unit.get_stat('MAG')//2 + unit.get_stat('SPD')//2)}</>).",
+        "icon_nid": "Anima Tomes Sheet.",
+        "icon_index": [
+            9,
+            1
+        ],
+        "components": [
+            [
+                "weapon",
+                null
+            ],
+            [
+                "target_enemy",
+                null
+            ],
+            [
+                "min_range",
+                1
+            ],
+            [
+                "max_range",
+                3
+            ],
+            [
+                "damage",
+                2
+            ],
+            [
+                "hit",
+                90
+            ],
+            [
+                "crit",
+                0
+            ],
+            [
+                "weight",
+                2
+            ],
+            [
+                "weapon_type",
+                "Anima"
+            ],
+            [
+                "weapon_rank",
+                "E"
+            ],
+            [
+                "wexp",
+                1
+            ],
+            [
+                "magic",
+                null
+            ],
+            [
+                "prf_unit",
+                [
+                    "Lyrallia"
+                ]
+            ],
+            [
+                "item_tags",
+                [
+                    "Wind"
+                ]
+            ],
+            [
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Flying",
+                        "Seared"
+                    ],
+                    "effective_multiplier": 3,
+                    "effective_bonus_damage": 0,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ],
+            [
+                "self_status_on_hit",
+                "AnimaSplash_E"
+            ],
+            [
+                "alternate_damage_formula",
+                "SLIM_MAG"
+            ],
+            [
+                "multi_desc_skill",
+                [
+                    "AnimaSplash_E"
+                ]
+            ]
+        ]
+    }
+]

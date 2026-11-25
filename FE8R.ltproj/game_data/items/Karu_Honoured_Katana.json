@@ -1,0 +1,116 @@
+[
+    {
+        "nid": "Karu_Honoured_Katana",
+        "name": "Honoured Katana",
+        "desc": "A Samurai's blade that has tasted battle anew.\n<green>Skills:</><icon>FSC</> +2 SPD, -1 DEF/RES <orange>Element:</><icon>Wind</>\n<red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>STR + SKL/2 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL')//2)}</>).",
+        "icon_nid": null,
+        "icon_index": [
+            0,
+            0
+        ],
+        "components": [
+            [
+                "weapon",
+                null
+            ],
+            [
+                "target_enemy",
+                null
+            ],
+            [
+                "min_range",
+                1
+            ],
+            [
+                "max_range",
+                1
+            ],
+            [
+                "damage",
+                9
+            ],
+            [
+                "hit",
+                85
+            ],
+            [
+                "crit",
+                10
+            ],
+            [
+                "weight",
+                7
+            ],
+            [
+                "weapon_type",
+                "Sword"
+            ],
+            [
+                "weapon_rank",
+                "C"
+            ],
+            [
+                "wexp",
+                1
+            ],
+            [
+                "prf_unit",
+                [
+                    "Karu"
+                ]
+            ],
+            [
+                "item_tags",
+                [
+                    "Wind"
+                ]
+            ],
+            [
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Flying",
+                        "Seared"
+                    ],
+                    "effective_multiplier": 3,
+                    "effective_bonus_damage": 0,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ],
+            [
+                "alternate_damage_formula",
+                "STR_SKL_MID"
+            ],
+            [
+                "stat_change",
+                [
+                    [
+                        "SPD",
+                        2
+                    ],
+                    [
+                        "DEF",
+                        -1
+                    ],
+                    [
+                        "RES",
+                        -1
+                    ]
+                ]
+            ],
+            [
+                "multi_status_on_equip",
+                [
+                    "Flash_Step_C"
+                ]
+            ],
+            [
+                "multi_desc_skill",
+                [
+                    "Flash_Step_C"
+                ]
+            ]
+        ]
+    }
+]

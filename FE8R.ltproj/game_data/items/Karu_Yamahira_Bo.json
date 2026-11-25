@@ -1,0 +1,108 @@
+[
+    {
+        "nid": "Karu_Yamahira_Bo",
+        "name": "Yamahira-ka b\u014d",
+        "desc": "A legendary club, once used to smash a path through mountains to permit an escape.\n<green>Skills:</>Heavy, War Blow, enemy cannot double <orange>Element:</><icon>Earth</>\n<violet>Inflicts:</>Rock Punctures\n<red>Effective:</><icon>Frozen</><icon>Armor</>\n<pink>Misc:</>STR + DEF (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('DEF'))}</>).",
+        "icon_nid": null,
+        "icon_index": [
+            0,
+            0
+        ],
+        "components": [
+            [
+                "weapon",
+                null
+            ],
+            [
+                "target_enemy",
+                null
+            ],
+            [
+                "min_range",
+                1
+            ],
+            [
+                "max_range",
+                1
+            ],
+            [
+                "damage",
+                25
+            ],
+            [
+                "hit",
+                90
+            ],
+            [
+                "crit",
+                0
+            ],
+            [
+                "weight",
+                20
+            ],
+            [
+                "weapon_type",
+                "Axe"
+            ],
+            [
+                "weapon_rank",
+                "SS"
+            ],
+            [
+                "wexp",
+                1
+            ],
+            [
+                "prf_unit",
+                [
+                    "Karu"
+                ]
+            ],
+            [
+                "item_tags",
+                [
+                    "Earth"
+                ]
+            ],
+            [
+                "statuses_on_hit",
+                [
+                    "Rock_Punctures"
+                ]
+            ],
+            [
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Frozen",
+                        "Armor"
+                    ],
+                    "effective_multiplier": 3,
+                    "effective_bonus_damage": 0,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ],
+            [
+                "alternate_damage_formula",
+                "STR_DEF_STRONG"
+            ],
+            [
+                "multi_status_on_equip",
+                [
+                    "Heavy",
+                    "War_Blow"
+                ]
+            ],
+            [
+                "multi_desc_skill",
+                [
+                    "Heavy",
+                    "War_Blow",
+                    "Rock_Punctures"
+                ]
+            ]
+        ]
+    }
+]

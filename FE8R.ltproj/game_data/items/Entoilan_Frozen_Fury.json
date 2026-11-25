@@ -1,0 +1,111 @@
+[
+    {
+        "nid": "Entoilan_Frozen_Fury",
+        "name": "Frozen Fury",
+        "desc": "A dragon's ire made physical, shattering body and soul alike.\n<green>Skills:</>Multi-Target 3, CD:4 <orange>Element:</><icon>Ice</>\n<violet>Inflicts:</><icon>Frozen</>\n<red>Effective:</><icon>Pirate</>\n<pink>Misc:</>MAG (Total Power:<red>{e:(unit.get_stat('MAG'))}</>) Splash 4.",
+        "icon_nid": null,
+        "icon_index": [
+            0,
+            0
+        ],
+        "components": [
+            [
+                "weapon",
+                null
+            ],
+            [
+                "target_enemy",
+                null
+            ],
+            [
+                "min_range",
+                1
+            ],
+            [
+                "max_range",
+                5
+            ],
+            [
+                "damage",
+                20
+            ],
+            [
+                "hit",
+                80
+            ],
+            [
+                "crit",
+                15
+            ],
+            [
+                "weight",
+                18
+            ],
+            [
+                "weapon_type",
+                "Anima"
+            ],
+            [
+                "weapon_rank",
+                "SS"
+            ],
+            [
+                "wexp",
+                1
+            ],
+            [
+                "magic",
+                null
+            ],
+            [
+                "prf_unit",
+                [
+                    "Entoilan"
+                ]
+            ],
+            [
+                "item_tags",
+                [
+                    "Ice"
+                ]
+            ],
+            [
+                "statuses_on_hit",
+                [
+                    "Frozen"
+                ]
+            ],
+            [
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Pirate"
+                    ],
+                    "effective_multiplier": 3,
+                    "effective_bonus_damage": 0,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ],
+            [
+                "self_status_on_hit",
+                "Frozen_AOE_Splash"
+            ],
+            [
+                "multi_target",
+                3
+            ],
+            [
+                "cooldown",
+                4
+            ],
+            [
+                "multi_desc_skill",
+                [
+                    "Frozen",
+                    "Frozen_AOE_Splash"
+                ]
+            ]
+        ]
+    }
+]

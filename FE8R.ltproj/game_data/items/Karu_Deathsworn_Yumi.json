@@ -1,0 +1,102 @@
+[
+    {
+        "nid": "Karu_Deathsworn_Yumi",
+        "name": "Deathsworn Yumi",
+        "desc": "A bow used to avenge a lost master.\n<orange>Element:</><icon>Wind</><icon>Dark</>\n<violet>Inflicts:</><icon>Shadowblight</><icon>Curse</> (-8)\n<red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>SKL + CONx1.5 (Total Power:<red>{e:(unit.get_stat('SKL') + round(unit.get_stat('CON')*1.5))}</>).",
+        "icon_nid": null,
+        "icon_index": [
+            0,
+            0
+        ],
+        "components": [
+            [
+                "weapon",
+                null
+            ],
+            [
+                "target_enemy",
+                null
+            ],
+            [
+                "min_range",
+                2
+            ],
+            [
+                "max_range",
+                3
+            ],
+            [
+                "damage",
+                20
+            ],
+            [
+                "hit",
+                100
+            ],
+            [
+                "crit",
+                5
+            ],
+            [
+                "weight",
+                14
+            ],
+            [
+                "weapon_type",
+                "Bow"
+            ],
+            [
+                "weapon_rank",
+                "A"
+            ],
+            [
+                "wexp",
+                1
+            ],
+            [
+                "prf_unit",
+                [
+                    "Karu"
+                ]
+            ],
+            [
+                "item_tags",
+                [
+                    "Wind",
+                    "Dark"
+                ]
+            ],
+            [
+                "statuses_on_hit",
+                [
+                    "Cursed_8",
+                    "Shadow_Blight"
+                ]
+            ],
+            [
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Flying",
+                        "Seared"
+                    ],
+                    "effective_multiplier": 3,
+                    "effective_bonus_damage": 0,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ],
+            [
+                "alternate_damage_formula",
+                "SKL_CON_MID"
+            ],
+            [
+                "multi_desc_skill",
+                [
+                    "Cursed_8",
+                    "Shadow_Blight"
+                ]
+            ]
+        ]
+    }
+]

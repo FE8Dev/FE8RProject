@@ -1,0 +1,105 @@
+[
+    {
+        "nid": "Lyrallia_Gallian_Fang",
+        "name": "Gallian Fang",
+        "desc": "A serrated longsword that makes every cut agony, wielded with bestial ferocity.\n<green>Skills:</><icon>FSSS</> <red>Effective:</><icon>Horse</>\n<pink>Misc:</>SPD + SKL (Total Power:<red>{e:(unit.get_stat('SPD') + unit.get_stat('SKL'))}</>) +7 SPD, Brave.",
+        "icon_nid": "Swords Sheet",
+        "icon_index": [
+            9,
+            0
+        ],
+        "components": [
+            [
+                "weapon",
+                null
+            ],
+            [
+                "target_enemy",
+                null
+            ],
+            [
+                "min_range",
+                1
+            ],
+            [
+                "max_range",
+                1
+            ],
+            [
+                "damage",
+                15
+            ],
+            [
+                "hit",
+                100
+            ],
+            [
+                "crit",
+                20
+            ],
+            [
+                "weight",
+                15
+            ],
+            [
+                "weapon_type",
+                "Sword"
+            ],
+            [
+                "weapon_rank",
+                "SS"
+            ],
+            [
+                "wexp",
+                1
+            ],
+            [
+                "prf_unit",
+                [
+                    "Lyrallia"
+                ]
+            ],
+            [
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Horse"
+                    ],
+                    "effective_multiplier": 3,
+                    "effective_bonus_damage": 0,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ],
+            [
+                "alternate_damage_formula",
+                "SPD_SKL_STRONG"
+            ],
+            [
+                "stat_change",
+                [
+                    [
+                        "SPD",
+                        7
+                    ]
+                ]
+            ],
+            [
+                "brave",
+                null
+            ],
+            [
+                "multi_status_on_equip",
+                [
+                    "Flash_Step_SS"
+                ]
+            ],
+            [
+                "multi_desc_skill",
+                [
+                    "Flash_Step_SS"
+                ]
+            ]
+        ]
+    }
+]

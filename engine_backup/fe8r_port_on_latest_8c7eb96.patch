@@ -1,0 +1,2464 @@
+diff --git a/app/data/resources/combat_commands.py b/app/data/resources/combat_commands.py
+index 9335dbbe3..2871680cd 100644
+--- a/app/data/resources/combat_commands.py
++++ b/app/data/resources/combat_commands.py
+@@ -164,6 +164,8 @@ anim_commands = Data([
+     
+     CombatAnimationCommand('sound', 'Play Sound', ('sound',), (None,), 'sound'),
+     CombatAnimationCommand('stop_sound', 'Stop Sound', ('sound',), (None,), 'sound'),
++    CombatAnimationCommand('attack_voice', 'Attack Voice', (None,), (None,), 'sound'),
++    CombatAnimationCommand('crit_voice', 'Crit Voice', (None,), (None,), 'sound'),
+ 
+     CombatAnimationCommand('start_hit', 'Start Normal Hit Routine', None, None, 'process'),
+     CombatAnimationCommand('wait_for_hit', 'Wait for End of Normal Hit Routine', ('frame', 'frame'), (None, None), 'process'),
+diff --git a/app/engine/battle_animation.py b/app/engine/battle_animation.py
+index 40a8a17d4..6d99d65e4 100644
+--- a/app/engine/battle_animation.py
++++ b/app/engine/battle_animation.py
+@@ -9,7 +9,7 @@ from app.engine.sprites import SPRITES
+ from app.engine.sound import get_sound_thread
+ from app.engine.input_manager import get_input_manager
+ from app.engine.game_state import game
+-from app.engine import deferred_files, engine, image_mods, item_system, item_funcs, skill_system
++from app.engine import deferred_files, engine, image_mods, item_system, item_funcs, skill_system, voices
+ 
+ from app.data.resources.combat_anims import CombatAnimation, WeaponAnimation, EffectAnimation
+ from app.data.resources.combat_palettes import Palette
+@@ -294,6 +294,8 @@ class BattleAnimation():
+         return max(1, int(int(num) * battle_anim_speed))
+ 
+     def start_dying_animation(self):
++        if self.unit:
++            voices.play(self.unit.nid, 'Death')
+         self.state = 'dying'
+         self.death_opacity = [0, 20, 20, 20, 20, 44, 44, 44, 44, 64,
+                               64, 64, 64, 84, 84, 84, 108, 108, 108, 108,
+@@ -307,7 +309,7 @@ class BattleAnimation():
+ 
+     def wait_for_dying(self):
+         if self.in_basic_state:
+-            self.num_frames = int(42 * battle_anim_speed)
++            self.num_frames = int(21 * battle_anim_speed)  # FE8R: half the wait
+ 
+     def flash(self, num_frames: int, color: tuple):
+         self.flash_counter = num_frames
+@@ -493,6 +495,12 @@ class BattleAnimation():
+             get_sound_thread().play_sfx(values[0])
+         elif command.nid == 'stop_sound':
+             get_sound_thread().stop_sfx(values[0])
++        elif command.nid == 'attack_voice':
++            if self.unit:
++                voices.play(self.unit.nid, 'Attack')
++        elif command.nid == 'crit_voice':
++            if self.unit:
++                voices.play(self.unit.nid, 'Crit')
+ 
+         elif command.nid == 'start_hit':
+             if self.partner_anim:  # Also offset partner, since they got hit
+diff --git a/app/engine/combat/animation_combat.py b/app/engine/combat/animation_combat.py
+index 7959d965e..26d1c8427 100644
+--- a/app/engine/combat/animation_combat.py
++++ b/app/engine/combat/animation_combat.py
+@@ -11,7 +11,7 @@ from app.constants import (TILEHEIGHT, TILEWIDTH, TILEX, TILEY, WINHEIGHT,
+ from app.data.database.database import DB
+ from app.engine import (action, background, battle_animation, combat_calcs,
+                         engine, gui, icons, image_mods, item_funcs,
+-                        item_system, skill_system)
++                        item_system, skill_system, voices)
+ from app.engine.combat import playback as pb
+ from app.engine.combat.playback import PlaybackBrush
+ from app.engine.combat.base_combat import BaseCombat
+@@ -740,8 +740,23 @@ class AnimationCombat(BaseCombat, MockCombat):
+                     self.battle_background = background.PanoramaBackground(panorama)
+                     self.battle_background.set_off()
+ 
++    def _hit_voices(self, ally_item: Optional[ItemObject]):
++        """
++        FE8R: a unit cries out when a hit takes 30% or more of the HP it has left,
++        and thanks an ally whose item targets allies
++        """
++        hurt = set()
++        for brush in self.playback:
++            if brush.nid in ('damage_hit', 'damage_crit') and brush.defender.nid not in hurt:
++                if self.get_damage() >= brush.defender.get_hp() * 0.3:
++                    hurt.add(brush.defender.nid)
++                    voices.play(brush.defender.nid, 'Ouch')
++        if not hurt and ally_item and any(component.nid == 'target_ally' for component in ally_item.components):
++            voices.play(self.defender.nid, 'Happy')
++
+     def start_hit(self, sound=True, miss=False):
+         self._apply_actions()
++        self._hit_voices(self.def_item)
+         self._handle_playback(sound)
+ 
+         if miss:
+@@ -749,6 +764,7 @@ class AnimationCombat(BaseCombat, MockCombat):
+ 
+     def spell_hit(self):
+         self._apply_actions()
++        self._hit_voices(self.main_item)
+         self._handle_playback()
+ 
+         hp_brushes = ('damage_hit', 'damage_crit', 'heal_hit')
+diff --git a/app/engine/combat/playback.py b/app/engine/combat/playback.py
+index 211b468e1..860963326 100644
+--- a/app/engine/combat/playback.py
++++ b/app/engine/combat/playback.py
+@@ -345,6 +345,28 @@ class CastSound(PlaybackBrush):
+     sound: str
+ 
+ 
++@dataclass
++class AttackVoice(PlaybackBrush):
++    """
++    Aesthetic brush for playing a character's voice clip on attack.
++    Only used in map combat. For animation combat, use the anim
++    script command 'attack_voice'.
++    """
++    nid: ClassVar[str] = 'attack_voice'
++    sound: str
++
++
++@dataclass
++class CritVoice(PlaybackBrush):
++    """
++    Aesthetic brush for playing a character's voice clip on crit.
++    Only used in map combat. For animation combat, use the anim
++    script command 'crit_voice'.
++    """
++    nid: ClassVar[str] = 'crit_voice'
++    sound: str
++
++
+ @dataclass
+ class HitAnim(PlaybackBrush):
+     """
+diff --git a/app/engine/combat_calcs.py b/app/engine/combat_calcs.py
+index 8084e824d..19665cb7e 100644
+--- a/app/engine/combat_calcs.py
++++ b/app/engine/combat_calcs.py
+@@ -481,6 +481,16 @@ def compute_crit(unit, target, item, def_item, mode, attack_info):
+ 
+     return utils.clamp(crit, 0, 100)
+     
++def assist_damage_divisor(unit) -> int:
++    """
++    FE8R: an assisting unit's damage is divided by the project's ASSIST_DMG_DIV equation.
++    Without that equation, or if it gives less than 1, the damage is halved as usual
++    """
++    if 'ASSIST_DMG_DIV' not in DB.equations:
++        return 2
++    divisor = equations.parser.get('ASSIST_DMG_DIV', unit)
++    return divisor if divisor >= 1 else 2
++
+ def compute_damage_before_resist(unit, target, item, def_item, mode, attack_info, crit=False, assist=False):
+     if not item:
+         return None
+@@ -513,7 +523,7 @@ def compute_damage_before_resist(unit, target, item, def_item, mode, attack_info
+     might = int(might)
+ 
+     if assist:
+-        might //= 2
++        might //= assist_damage_divisor(unit)
+ 
+     might *= skill_system.damage_multiplier(unit, item, target, resolve_weapon(target), mode, attack_info, might)
+     might *= skill_system.resist_multiplier(target, resolve_weapon(target), unit, item, mode, attack_info, might)
+@@ -555,7 +565,7 @@ def compute_resist(unit, target, item, def_item, mode, attack_info, crit=False,
+     resist += skill_system.dynamic_resist(target, resolve_weapon(target), unit, item, mode, attack_info, might)
+ 
+     if assist:
+-        resist //= 2
++        resist //= assist_damage_divisor(unit)
+ 
+     resist *= skill_system.damage_multiplier(unit, item, target, resolve_weapon(target), mode, attack_info, might)
+     resist *= skill_system.resist_multiplier(target, resolve_weapon(target), unit, item, mode, attack_info, might)
+@@ -599,7 +609,7 @@ def compute_damage(unit, target, item, def_item, mode, attack_info, crit=False,
+     might -= skill_system.dynamic_resist(target, resolve_weapon(target), unit, item, mode, attack_info, might)
+ 
+     if assist:
+-        might //= 2
++        might //= assist_damage_divisor(unit)
+ 
+     # So that crit can correctly multiply when the damage dealt would be less than min_damage
+     might = int(max(DB.constants.value('min_damage'), might))
+@@ -615,6 +625,8 @@ def compute_damage(unit, target, item, def_item, mode, attack_info, crit=False,
+         crit_add = equations.parser.get(equation, unit)
+         crit_add += item_system.modify_crit_damage(unit, item)
+         crit_add += skill_system.modify_crit_damage(unit, item)
++        crit_add += item_system.modify_crit_addition(unit, item)
++        crit_add += skill_system.modify_crit_addition(unit, item)
+         might += crit_add
+ 
+         # Thracia Crit
+diff --git a/app/engine/component_system/compile_item_system.py b/app/engine/component_system/compile_item_system.py
+index dba025876..c6331eab7 100644
+--- a/app/engine/component_system/compile_item_system.py
++++ b/app/engine/component_system/compile_item_system.py
+@@ -88,6 +88,7 @@ ITEM_HOOKS: Dict[str, HookInfo] = {
+     'modify_avoid':                                    HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
+     'modify_crit_accuracy':                            HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
+     'modify_crit_damage':                              HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
++    'modify_crit_addition':                            HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
+     'modify_crit_avoid':                               HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
+     'modify_attack_speed':                             HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
+     'modify_defense_speed':                            HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
+diff --git a/app/engine/component_system/compile_skill_system.py b/app/engine/component_system/compile_skill_system.py
+index 2f89ae6b7..cfaf02dcb 100644
+--- a/app/engine/component_system/compile_skill_system.py
++++ b/app/engine/component_system/compile_skill_system.py
+@@ -45,6 +45,7 @@ SKILL_HOOKS: Dict[str, HookInfo] = {
+     'num_accessories_offset':               HookInfo(['unit'], ResolvePolicy.UNIQUE, has_default_value=True),
+     'change_variant':                       HookInfo(['unit'], ResolvePolicy.UNIQUE, has_default_value=True),
+     'change_animation':                     HookInfo(['unit'], ResolvePolicy.UNIQUE, has_default_value=True),
++    'change_map_sprite':                    HookInfo(['unit'], ResolvePolicy.UNIQUE, has_default_value=True),
+     'change_ai':                            HookInfo(['unit'], ResolvePolicy.UNIQUE, has_default_value=True),
+     'change_roam_ai':                       HookInfo(['unit'], ResolvePolicy.UNIQUE, has_default_value=True),
+     'witch_warp':                           HookInfo(['unit'], ResolvePolicy.UNIQUE, has_default_value=True, is_cached=True),
+@@ -98,6 +99,7 @@ SKILL_HOOKS: Dict[str, HookInfo] = {
+     'modify_crit_accuracy':                 HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
+     'modify_crit_avoid':                    HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
+     'modify_crit_damage':                   HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
++    'modify_crit_addition':                 HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
+     'modify_attack_speed':                  HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
+     'modify_defense_speed':                 HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
+     'modify_maximum_range':                 HookInfo(['unit', 'item'], ResolvePolicy.NUMERIC_ACCUM),
+diff --git a/app/engine/component_system/skill_system_base.py b/app/engine/component_system/skill_system_base.py
+index fdbd07aae..cf743f395 100644
+--- a/app/engine/component_system/skill_system_base.py
++++ b/app/engine/component_system/skill_system_base.py
+@@ -78,6 +78,10 @@ class Defaults():
+     def change_animation(unit) -> str:
+         return None
+ 
++    @staticmethod
++    def change_map_sprite(unit) -> str:
++        return None
++
+     @staticmethod
+     def change_ai(unit) -> str:
+         return unit.ai
+diff --git a/app/engine/config.py b/app/engine/config.py
+index e0490ab25..173b33e03 100644
+--- a/app/engine/config.py
++++ b/app/engine/config.py
+@@ -34,6 +34,8 @@ def base_config() -> OrderedDict:
+                         ('hp_map_team', 'All'),
+                         ('hp_map_cull', 'All'),
+                         ('display_hints', 0),
++                        ('dialogue_voices', 1),
++                        ('combat_voices', 1),
+                         ('rumble', 1),
+                         ('key_SELECT', 'K_x'),
+                         ('key_BACK', 'K_z'),
+diff --git a/app/engine/general_states.py b/app/engine/general_states.py
+index 575868866..3e43edf6c 100644
+--- a/app/engine/general_states.py
++++ b/app/engine/general_states.py
+@@ -1650,8 +1650,9 @@ class ItemDiscardState(MapState):
+ 
+     def start(self):
+         game.cursor.hide()
+-        self.cur_unit = game.memory['item_discard_current_unit']
+-        self.new_item = game.memory['item_discard_new_item']
++        self.cur_unit = game.memory.get('item_discard_current_unit')
++        # FE8R: the state can be entered without an item waiting to be taken
++        self.new_item = game.memory.get('item_discard_new_item')
+         self.force_give = game.memory['item_discard_force_give']
+ 
+         if game.game_vars.get('_convoy') and DB.constants.value("long_range_storage"):
+@@ -1741,7 +1742,7 @@ class ItemDiscardState(MapState):
+             get_sound_thread().play_sfx('Error')
+ 
+         elif event == 'SELECT':
+-            if item_system.is_accessory(self.cur_unit, self.new_item) != item_system.is_accessory(self.cur_unit, self.menu.get_current()):
++            if self.new_item and item_system.is_accessory(self.cur_unit, self.new_item) != item_system.is_accessory(self.cur_unit, self.menu.get_current()):
+                 get_sound_thread().play_sfx('Error')
+             else:
+                 get_sound_thread().play_sfx('Select 1')
+@@ -2772,11 +2773,18 @@ class AlertState(State):
+             game.cursor.hide()
+ 
+     def back(self):
+-        game.alerts.pop()
++        if game.alerts:
++            game.alerts.pop()
+         game.state.back()
+         return 'repeat'
+ 
+     def take_input(self, event):
++        # FE8R: an alert screen with no alert left to show would otherwise never close,
++        # and the game would sit there taking no input
++        if not game.alerts:
++            logging.warning("AlertState: no alert to show; leaving the alert state")
++            return self.back()
++
+         alert = None
+         if game.alerts:
+             alert = game.alerts[-1]
+@@ -2930,6 +2938,9 @@ class ShopState(State):
+         'shop_preview': "Here's what I've got for sale.",
+     }
+ 
++    # FE8R: the shopkeeper's lines sit above the top of the screen's message box
++    dialog_position = (55, -10)
++
+     def start(self):
+         self.fluid = FluidScroll()
+ 
+@@ -2987,37 +2998,28 @@ class ShopState(State):
+ 
+         items = game.memory['shop_items']
+         self.stock = game.memory.get('shop_stock', None)
+-        topleft = (44, WINHEIGHT - 16 * 5 - 8 - 4)
++        # FE8R: the shop has a page for each weapon type, as the base's market does
++        topleft = (WINWIDTH - 164, 40)
+ 
+         # Sell Menu
+-        if not self.preview:
+-            my_items = item_funcs.get_all_tradeable_items(self.unit)
+-            self.sell_menu = menus.Shop(self.unit, my_items, topleft, disp_value='sell')
+-            self.sell_menu.set_limit(5)
+-            self.sell_menu.set_hard_limit(True)
+-            self.sell_menu.gem = True
+-            self.sell_menu.shimmer = 0
+-            self.sell_menu.set_takes_input(False)
+-
+-        if self.stock:
+-            topleft = (36, topleft[1] + 4)
++        my_items = item_funcs.get_all_tradeable_items(self.unit) if not self.preview else []
++        self.sell_menu = menus.ShopMarket(self.unit, my_items, topleft, disp_value='sell')
++        self.sell_menu.set_takes_input(False)
++        self.sell_menu.move_to_first_stocked_page()
+ 
+         # Buy Menu
+-        self.buy_menu = menus.Shop(self.unit, items, topleft, disp_value='buy', stock=self.stock)
+-        self.buy_menu.set_limit(5)
+-        self.buy_menu.set_hard_limit(True)
+-        self.buy_menu.gem = True
+-        self.buy_menu.shimmer = 0
++        self.buy_menu = menus.ShopMarket(self.unit, items, topleft, disp_value='buy', stock=self.stock)
+         self.buy_menu.set_takes_input(False)
++        self.buy_menu.move_to_first_stocked_page()
++        # The list on screen, which is the one for the highlighted choice until a list is entered
++        self.display_menu = self.buy_menu
+ 
+-        self.choice_menu = menus.Choice(self.unit, ["Buy", "Sell"], (120, 32), background=None)
++        self.choice_menu = menus.Choice(self.unit, ["Buy", "Sell"], (17, 90), background='menu_bg_brown')
+         self.choice_menu.set_horizontal(True)
+-        self.choice_menu.set_color(['convo-white', 'convo-white'])
+         self.choice_menu.set_highlight(False)
+         # As on the GBA, every sale and purchase is asked about first
+-        self.confirm_menu = menus.Choice(self.unit, ["Yes", "No"], (120, 32), background=None)
++        self.confirm_menu = menus.Choice(self.unit, ["Yes", "No"], (17, 90), background='menu_bg_brown')
+         self.confirm_menu.set_horizontal(True)
+-        self.confirm_menu.set_color(['convo-white', 'convo-white'])
+         self.confirm_menu.set_highlight(False)
+         self.menu = None  # For input
+ 
+@@ -3050,7 +3052,7 @@ class ShopState(State):
+         d.transition_speed = dialog.Dialog.transition_speed / 2
+         d.pause_before_wait_time = dialog.Dialog.pause_before_wait_time / 2
+         d.pause_time = dialog.Dialog.pause_time / 2
+-        d.position = (60, 8)
++        d.position = self.dialog_position
+         d.text_width = WINWIDTH - 80
+         d.width = d.text_width + 16
+         d.font = FONT['convo-white']
+@@ -3064,6 +3066,7 @@ class ShopState(State):
+     def to_list(self, state, msg):
+         self.state = state
+         self.menu = self.buy_menu if state == 'buy' else self.sell_menu
++        self.display_menu = self.menu
+         self.menu.set_takes_input(True)
+         self.current_msg = self.get_dialog(msg)
+ 
+@@ -3114,7 +3117,12 @@ class ShopState(State):
+         items_left = item_funcs.get_all_tradeable_items(self.unit)
+         if items_left:
+             # As on the GBA, the hand stays on the items, not on an empty row below them
+-            self.sell_menu.move_to(min(self.sell_menu.current_index, len(items_left) - 1))
++            page = self.sell_menu.get_menu()
++            if page.options:
++                self.sell_menu.move_to(min(self.sell_menu.current_index, len(page.options) - 1))
++            else:
++                # FE8R: that page has nothing left, so go to one that does
++                self.sell_menu.move_to_first_stocked_page()
+             self.to_list('sell', self.sell_again_message)
+         else:
+             # As on the GBA, nothing left to sell goes back to Buy or Sell
+@@ -3126,7 +3134,32 @@ class ShopState(State):
+ 
+         if self.menu:
+             self.menu.handle_mouse()
+-            if 'DOWN' in directions or 'RIGHT' in directions:
++            if self.state == 'choice':
++                # FE8R: left and right pick Buy or Sell, and show that list. Up and down turn its pages
++                if 'LEFT' in directions or 'RIGHT' in directions:
++                    moved = self.menu.move_up(first_push) if 'LEFT' in directions else self.menu.move_down(first_push)
++                    if moved:
++                        get_sound_thread().play_sfx('Select 6')
++                    self.display_menu = self.buy_menu if self.choice_menu.get_current() == 'Buy' else self.sell_menu
++                elif 'UP' in directions:
++                    self.display_menu.move_right(first_push)
++                elif 'DOWN' in directions:
++                    self.display_menu.move_left(first_push)
++            elif self.state in ('buy', 'sell', 'preview'):
++                # FE8R: up and down move through the items, left and right turn the pages
++                if 'DOWN' in directions:
++                    if self.menu.move_down(first_push):
++                        get_sound_thread().play_sfx('Select 6')
++                elif 'UP' in directions:
++                    if self.menu.move_up(first_push):
++                        get_sound_thread().play_sfx('Select 6')
++                elif 'LEFT' in directions:
++                    get_sound_thread().play_sfx('TradeRight')
++                    self.menu.move_left(first_push)
++                elif 'RIGHT' in directions:
++                    get_sound_thread().play_sfx('TradeRight')
++                    self.menu.move_right(first_push)
++            elif 'DOWN' in directions or 'RIGHT' in directions:
+                 if self.menu.move_down(first_push):
+                     get_sound_thread().play_sfx('Select 6')
+             elif 'UP' in directions or 'LEFT' in directions:
+@@ -3144,7 +3177,7 @@ class ShopState(State):
+                 if self.current_msg.is_done_or_wait():
+                     if self.preview:
+                         self.state = 'preview'
+-                        self.menu = self.buy_menu
++                        self.menu = self.display_menu = self.buy_menu
+                         self.buy_menu.set_takes_input(True)
+                     else:
+                         self.state = 'choice'
+@@ -3319,32 +3352,39 @@ class ShopState(State):
+ 
+         return surf
+ 
++    def _draw_shop(self, surf):
++        """FE8R: the shop's own layout. The repair shop keeps _draw"""
++        if self.bg:
++            self.bg.draw(surf)
++        surf.blit(self.message_bg, (-4, -20))
++        if self.current_msg:
++            self.current_msg.draw(surf)
++        surf.blit(self.portrait, (3, 20))
++        # Funds, as in the base's market
++        surf.blit(SPRITES.get('funds_display'), (10, WINHEIGHT - 24))
++        FONT['text-blue'].blit_right(str(game.get_money()), surf, (61, WINHEIGHT - 20))
++        self.money_counter_disp.draw(surf)
++        return surf
++
+     def draw(self, surf):
+-        surf = self._draw(surf)
++        surf = self._draw_shop(surf)
+ 
+-        if self.state in ('sell', 'sell_confirm'):
+-            self.sell_menu.draw(surf)
+-        elif self.state == 'choice' and self.choice_menu.get_current() == 'Sell':
+-            self.sell_menu.draw(surf)
+-        else:
+-            self.buy_menu.draw(surf)
+-            if self.stock:
+-                FONT['text'].blit_center(text_funcs.translate('Item'), surf, (80, 64), color='yellow')
+-                FONT['text'].blit_center(text_funcs.translate('Uses'), surf, (128, 64), color='yellow')
+-                FONT['text'].blit_center(text_funcs.translate('Stock'), surf, (156, 64), color='yellow')
+-                FONT['text'].blit_center(text_funcs.translate('Price'), surf, (186, 64), color='yellow')
+-            if self.buy_menu.info_flag:
+-                surf = self.buy_menu.vert_draw_info(surf)
+-        if self.current_msg.is_done_or_wait():
+-            if self.state == 'choice':
+-                self.choice_menu.draw(surf)
+-            elif self.state in ('buy_confirm', 'sell_confirm', 'convoy_confirm'):
++        if self.state in ('buy_confirm', 'sell_confirm', 'convoy_confirm'):
++            if self.current_msg.is_done_or_wait():
+                 self.confirm_menu.draw(surf)
++        elif self.state not in ('open', 'close', 'preview'):
++            self.choice_menu.draw(surf)
++
++        if self.state not in ('open', 'close'):
++            self.display_menu.draw(surf)
++            if self.display_menu.info_flag:
++                self.display_menu.draw_info(surf)
+ 
+         return surf
+ 
+ class RepairShopState(ShopState):
+     name = 'repair_shop'
++    dialog_position = (60, 8)
+ 
+     def start(self):
+         self.fluid = FluidScroll()
+diff --git a/app/engine/health_bar.py b/app/engine/health_bar.py
+index 9b4299e51..08b938531 100644
+--- a/app/engine/health_bar.py
++++ b/app/engine/health_bar.py
+@@ -21,7 +21,7 @@ from abc import abstractmethod
+ class GenericBar():
+     time_for_change = 0
+     time_for_change_min = 200
+-    speed = utils.frames2ms(1)   # 1 frame for each hp point
++    speed = utils.frames2ms(0.25)   # FE8R: 4 hp points a frame
+ 
+     short = ''
+     label = ''
+@@ -107,7 +107,7 @@ class MapCombatHealthBar(HealthBar):
+     The HP bar of a map combat info box. As on the GBA, HP that is lost drains
+     at 1 a frame, and HP that is gained fills at 1 every 4 frames, with a boop for each
+     """
+-    heal_speed = utils.frames2ms(4)
++    heal_speed = utils.frames2ms(1)  # FE8R: four times the GBA's pace, as HP lost is
+ 
+     def __init__(self, unit, new_time_for_change = None, new_speed = None):
+         super().__init__(unit, new_time_for_change, new_speed)
+@@ -133,7 +133,7 @@ class BarType(Enum):
+ 
+ class MultiGenericBar():
+     time_for_change_min = 200
+-    speed = utils.frames2ms(1)   # 1 frame for each hp point
++    speed = utils.frames2ms(0.25)   # FE8R: 4 hp points a frame
+ 
+     def __init__(self, unit, bars):
+         self.unit = unit
+@@ -166,15 +166,27 @@ class CombatHealthBar(HealthBar):
+     # The shade of the glow, a frame at a time, as on the GBA (gFrameLut_EfxHPBarColorChange1):
+     # up to the lightest 2 frames a step, held 10 frames, back down, and the darkest held 10
+     colors = [1, 1, 2, 2, 3, 3, 4, 4] + [5] * 10 + [4, 4, 3, 3, 2, 2, 1, 1] + [0] * 10
+-    speed = utils.frames2ms(2)
++    speed = utils.frames2ms(.5)  # FE8R: four times the GBA's pace
++    heal_speed = utils.frames2ms(1)
+     time_for_change_min = 0
+ 
++    # FE8R: each full pair of bars beyond the first (80 HP) is another color, in this order.
++    # The first is the ordinary bar
++    tier_sprites = ('full_hp_blip', 'overflowgreen_hp_blip', 'overflowcyan_hp_blip', 'overflow_hp_blip',
++                    'overflowdarkblue_hp_blip', 'overflowindigo_hp_blip', 'overflowpurple_hp_blip',
++                    'overflowpink_hp_blip', 'overflowred_hp_blip', 'overfloworange_hp_blip',
++                    'overflowsilver_hp_blip', 'overflowgold_hp_blip')
++    # Projects without those sprites keep the engine's own three colors
++    fallback_tier_sprites = ('full_hp_blip', 'overflow_hp_blip', 'overflowpurple_hp_blip')
++
+     def __init__(self, unit):
+         super().__init__(unit)
+         self.full_hp_blip = SPRITES.get('full_hp_blip')
+         self.empty_hp_blip = SPRITES.get('empty_hp_blip')
+         self.overflow_hp_blip = SPRITES.get('overflow_hp_blip')
+         self.overflowpurple_hp_blip = SPRITES.get('overflowpurple_hp_blip')
++        tiers = self.tier_sprites if all(nid in SPRITES for nid in self.tier_sprites) else self.fallback_tier_sprites
++        self.tier_blips = [SPRITES.get(nid) for nid in tiers]
+         self.end_full_hp_blip = engine.subsurface(self.full_hp_blip, (0, 0, 1, self.full_hp_blip.get_height()))
+         self.end_damaged_hp_blip = engine.subsurface(self.empty_hp_blip, (0, 0, 1, self.empty_hp_blip.get_height()))
+         self.color_tick = 0
+@@ -183,9 +195,9 @@ class CombatHealthBar(HealthBar):
+ 
+     def update(self, skip=False):
+         if self.displayed_val < self.get_val():
+-            self.speed = utils.frames2ms(4)  # Slower speed when increasing hp
++            self.speed = self.heal_speed  # Slower speed when increasing hp
+         else:
+-            self.speed = utils.frames2ms(2)
++            self.speed = type(self).speed
+         super().update()
+         # Whole frames since the glow began. Rounded, since a frame is 16 or 17 ms on the clock
+         frames = round((engine.get_time() - self.glow_start) * FPS / 1000)
+@@ -210,17 +222,22 @@ class CombatHealthBar(HealthBar):
+         """Creates a single hp bar row.
+         """
+         surf = engine.create_surface((full_hp * 2 + 1, self.full_hp_blip.get_height()), transparent=True)
+-        if overflow > 2:
+-            hp_blip = engine.subsurface(self.overflowpurple_hp_blip, (self.colors[self.color_tick] * 2, 0, 2, self.overflowpurple_hp_blip.get_height()))
+-            damage_blip = hp_blip
+-        elif overflow == 2:
+-            hp_blip = engine.subsurface(self.overflowpurple_hp_blip, (self.colors[self.color_tick] * 2, 0, 2, self.overflowpurple_hp_blip.get_height()))
+-            damage_blip = engine.subsurface(self.overflow_hp_blip, (self.colors[self.color_tick] * 2, 0, 2, self.overflow_hp_blip.get_height()))
+-        elif overflow == 1:
+-            hp_blip = engine.subsurface(self.overflow_hp_blip, (self.colors[self.color_tick] * 2, 0, 2, self.overflow_hp_blip.get_height()))
+-            damage_blip = engine.subsurface(self.full_hp_blip, (self.colors[self.color_tick] * 2, 0, 2, self.full_hp_blip.get_height()))
++        # FE8R: the bar only glows while the unit is at full HP
++        glow = self.colors[self.color_tick] * 2 if self.unit.get_hp() == self.unit.get_max_hp() else 0
++
++        def blip(sprite, x):
++            return engine.subsurface(sprite, (x, 0, 2, sprite.get_height()))
++
++        top_tier = len(self.tier_blips) - 1
++        if overflow > top_tier:
++            hp_blip = blip(self.tier_blips[top_tier], glow)
++            damage_blip = blip(self.tier_blips[top_tier], 0)
++        elif overflow > 0:
++            # Lost HP shows the color of the tier below
++            hp_blip = blip(self.tier_blips[overflow], glow)
++            damage_blip = blip(self.tier_blips[overflow - 1], 0)
+         else:
+-            hp_blip = engine.subsurface(self.full_hp_blip, (self.colors[self.color_tick] * 2, 0, 2, self.full_hp_blip.get_height()))
++            hp_blip = blip(self.full_hp_blip, glow)
+             damage_blip = self.empty_hp_blip
+         for idx in range(actual_hp):
+             surf.blit(hp_blip, (idx * 2, 0))
+@@ -254,7 +271,7 @@ class CombatHealthBar(HealthBar):
+         font = FONT['number_small2']
+         if self.big_number():
+             font = FONT['number_big2']
+-        if self.displayed_val <= 240:
++        if self.displayed_val <= 999:  # FE8R: three digits are shown
+             font.blit_right(str(self.displayed_val), surf, (left, top - 4))
+         else:
+             font.blit_right('??', surf, (left, top - 4))
+diff --git a/app/engine/icons.py b/app/engine/icons.py
+index 7333c68f6..7f4a50049 100644
+--- a/app/engine/icons.py
++++ b/app/engine/icons.py
+@@ -230,6 +230,10 @@ def draw_chibi(surf: engine.Surface, nid: str,
+         surf.blit(image, utils.tuple_sub(bottomright, image.get_size()))
+     return surf
+ 
++def _capped_stat_font():
++    """FE8R: a capped stat is purple, where the project has that font color"""
++    return FONT['text-purple'] if 'text-purple' in FONT else FONT['text-green']
++
+ def draw_stat(surf: engine.Surface, stat_nid: str, unit: unit.UnitObject,
+               topright: Tuple[int, int], compact:bool=False) -> None:
+     if stat_nid not in DB.stats:
+@@ -241,7 +245,7 @@ def draw_stat(surf: engine.Surface, stat_nid: str, unit: unit.UnitObject,
+     max_stat = unit.get_stat_cap(stat_nid)
+     if compact:
+         if value >= max_stat:
+-            draw_glow(surf, FONT['text-green'], str(value + bonus), topright, HAlignment.RIGHT)
++            draw_glow(surf, _capped_stat_font(), str(value + bonus), topright, HAlignment.RIGHT)
+             return
+ 
+         if bonus > 0:
+@@ -256,7 +260,7 @@ def draw_stat(surf: engine.Surface, stat_nid: str, unit: unit.UnitObject,
+         value = value + subtle_bonus
+         bonus = bonus - subtle_bonus
+         if value >= max_stat:
+-            draw_glow(surf, FONT['text-green'], str(value), topright, HAlignment.RIGHT)
++            draw_glow(surf, _capped_stat_font(), str(value), topright, HAlignment.RIGHT)
+         else:
+             FONT['text-blue'].blit_right(str(value), surf, topright)
+         if bonus > 0:
+diff --git a/app/engine/info_menu/info_menu_state.py b/app/engine/info_menu/info_menu_state.py
+index d02055670..938e59c99 100644
+--- a/app/engine/info_menu/info_menu_state.py
++++ b/app/engine/info_menu/info_menu_state.py
+@@ -93,7 +93,7 @@ class InfoMenuState(State):
+         game.memory['scroll_units'] = None
+ 
+         self.state = game.memory.get('info_menu_state', info_states[0])
+-        if self.state == 'notes' and not (DB.constants.value('unit_notes') and self.unit.notes):
++        if self.state == 'notes' and not DB.constants.value('unit_notes'):
+             self.state = 'personal_data'
+         self.growth_flag = False
+ 
+@@ -139,6 +139,7 @@ class InfoMenuState(State):
+         self.support_surf: engine.Surface = None
+         self.skill_surf: engine.Surface = None
+         self.class_skill_surf: engine.Surface = None
++        self.feat_skill_surf: engine.Surface = None
+         self.fatigue_surf: engine.Surface = None
+         self.notes_surf: engine.Surface = None
+ 
+@@ -251,7 +252,7 @@ class InfoMenuState(State):
+             index = info_states.index(self.state)
+             new_index = (index - 1) % len(info_states)
+             self.next_state = info_states[new_index]
+-            if self.next_state == 'notes' and not (DB.constants.value('unit_notes') and self.unit.notes):
++            if self.next_state == 'notes' and not DB.constants.value('unit_notes'):
+                 new_index = (new_index - 1) % len(info_states)
+                 self.next_state = info_states[new_index]
+             self.info_graph.last_bb = None
+@@ -265,7 +266,7 @@ class InfoMenuState(State):
+             index = info_states.index(self.state)
+             new_index = (index + 1) % len(info_states)
+             self.next_state = info_states[new_index]
+-            if self.next_state == 'notes' and not (DB.constants.value('unit_notes') and self.unit.notes):
++            if self.next_state == 'notes' and not DB.constants.value('unit_notes'):
+                 new_index = (new_index + 1) % len(info_states)
+                 self.next_state = info_states[new_index]
+             self.info_graph.last_bb = None
+@@ -284,7 +285,7 @@ class InfoMenuState(State):
+         else:
+             return
+         self.next_unit = self.scroll_units[new_index]
+-        if self.state == 'notes' and not (DB.constants.value('unit_notes') and self.next_unit.notes):
++        if self.state == 'notes' and not DB.constants.value('unit_notes'):
+             self.state = 'personal_data'
+             self.switch_logo('personal_data')
+         self.transition = 'UP'
+@@ -300,7 +301,7 @@ class InfoMenuState(State):
+         else:
+             return
+         self.next_unit = self.scroll_units[new_index]
+-        if self.state == 'notes' and not (DB.constants.value('unit_notes') and self.next_unit.notes):
++        if self.state == 'notes' and not DB.constants.value('unit_notes'):
+             self.state = 'personal_data'
+             self.switch_logo('personal_data')
+         self.transition = 'DOWN'
+@@ -309,7 +310,7 @@ class InfoMenuState(State):
+         get_sound_thread().play_sfx('Status_Character')
+         self.rescuer = self.unit
+         self.next_unit = game.get_unit(self.unit.traveler)
+-        if self.state == 'notes' and not (DB.constants.value('unit_notes') and self.next_unit.notes):
++        if self.state == 'notes' and not DB.constants.value('unit_notes'):
+             self.state = 'personal_data'
+             self.switch_logo('personal_data')
+         self.transition = 'DOWN'
+@@ -467,42 +468,50 @@ class InfoMenuState(State):
+             surf.blit(active_sprite, (x_pos, y_pos + self.scroll_offset_y))
+ 
+     def growth_colors(self, value):
+-        color = 'yellow'
+-        if value <= 20:
++        # FE8R: a tier every 10 up to 80, then tiers for growths far past 100
++        if value <= 10:
+             color = 'red-orange'
+-        elif value > 20 and value <= 30:
++        elif value <= 20:
+             color = 'light-red'
+-        elif value > 30 and value <= 40:
++        elif value <= 30:
+             color = 'pink-orange'
+-        elif value > 40 and value <= 50:
++        elif value <= 40:
+             color = 'light-orange'
+-        elif value > 50 and value <= 60:
++        elif value <= 50:
+             color = 'corn-yellow'
+-        elif value > 60 and value <= 70:
++        elif value <= 60:
+             color = 'light-green'
+-        elif value > 70 and value <= 80:
++        elif value <= 70:
+             color = 'olive-green'
+-        elif value > 80 and value <= 90:
++        elif value <= 80:
+             color = 'soft-green'
+-        else:  # > 90
++        elif value <= 120:
+             color = 'yellow-green'
++        elif value <= 160:
++            color = 'blue'
++        elif value <= 200:
++            color = 'grey'
++        elif value <= 250:
++            color = 'white'
++        else:
++            color = 'red'
+         return color
+ 
+     def create_portrait_section(self):
+         surf = engine.create_surface((96, WINHEIGHT), transparent=True)
+-        # The HP row's slash belongs to the HP section, since growths leave it out
+-        info_unit = SPRITES.get('info_unit')
+-        surf.blit(engine.subsurface(info_unit, (0, 0, 40, 14)), (8, 122))  # Lv and E
+-        surf.blit(engine.subsurface(info_unit, (0, 14, 24, 14)), (8, 136))  # HP
++        # FE8R: the labels are text. The HP row's slash belongs to the HP section, since growths leave it out
++        render_text(surf, ['text'], ['LV'], ['yellow'], (2, 120))
++        render_text(surf, ['text'], ['E'], ['yellow'], (36, 120))
++        render_text(surf, ['text'], ['HP'], ['yellow'], (2, 136))
+ 
+         render_text(surf, ['text'], [self.unit.name], ['white'], (48, 80), HAlignment.CENTER)
+         unit_desc = text_funcs.translate_and_text_evaluate(self.unit.desc, self=self.unit, unit=self.unit)
+         self.info_graph.register((24, 80, 52, 24), unit_desc, 'all')
+         class_obj = DB.classes.get(self.unit.klass)
+-        render_text(surf, ['text'], [class_obj.name], ['white'], (8, 104))
++        render_text(surf, ['text'], [class_obj.name], ['white'], (2, 104))
+         class_desc = text_funcs.translate_and_text_evaluate(class_obj.desc, self=class_obj, unit=self.unit)
+         self.info_graph.register((8, 104, 72, 16), class_desc, 'all')
+-        render_text(surf, ['text'], [str(self.unit.level)], ['blue'], (39, 120), HAlignment.RIGHT)
++        render_text(surf, ['text'], [str(self.unit.level)], ['blue'], (35, 120), HAlignment.RIGHT)
+         desc = text_funcs.translate_and_text_evaluate('Level_desc', unit=self.unit)
+         self.info_graph.register((8, 120, 30, 16), desc, 'all')
+         render_text(surf, ['text'], [str(self.unit.exp)], ['blue'], (63, 120), HAlignment.RIGHT)
+@@ -533,16 +542,14 @@ class InfoMenuState(State):
+             icons.draw_growth(surf, 'HP', self.unit, (39, 0), percent=True)
+             return surf
+ 
+-        surf.blit(engine.subsurface(SPRITES.get('info_unit'), (24, 14, 16, 14)), (24, 0))  # Slash
+-        current_hp = str(self.unit.get_hp())
+-        max_hp = str(self.unit.get_max_hp())
+-        # 14 pixels is width of space available to draw current_hp or max_hp
+-        if text_width('text', current_hp) > 14 or text_width('text', max_hp) > 14:
+-            hp_font = 'narrow'
+-        else:
+-            hp_font = 'text'
+-        render_text(surf, [hp_font], [current_hp], ['blue'], (31, 0), HAlignment.RIGHT)
+-        render_text(surf, [hp_font], [max_hp], ['blue'], (55, 0), HAlignment.RIGHT)
++        # FE8R: a text slash, and HP past 999 is hidden. The section is drawn at x = 8
++        render_text(surf, ['text'], ['/'], ['yellow'], (28, 0))
++        current_hp = self.unit.get_hp()
++        max_hp = self.unit.get_max_hp()
++        current_hp_text = '???' if current_hp > 999 else str(current_hp)
++        max_hp_text = '???' if max_hp > 999 else str(max_hp)
++        render_text(surf, ['text'], [current_hp_text], ['blue'], (27, 0), HAlignment.RIGHT)
++        render_text(surf, ['text'], [max_hp_text], ['blue'], (55, 0), HAlignment.RIGHT)
+         return surf
+ 
+     def draw_top_arrows(self, surf):
+@@ -559,7 +566,7 @@ class InfoMenuState(State):
+             self.logo.update()
+             self.logo.draw(top_surf)
+         # Blit page numbers
+-        if DB.constants.value('unit_notes') and self.unit.notes:
++        if DB.constants.value('unit_notes'):
+             num_states = len(info_states)
+         else:
+             num_states = len(info_states) - 1
+@@ -580,9 +587,6 @@ class InfoMenuState(State):
+                     self.personal_data_surf = self.create_personal_data_surf()
+                 self.draw_stat_surf(self.personal_data_surf)
+                 self.draw_personal_data_surf(main_surf)
+-            if not self.class_skill_surf:
+-                self.class_skill_surf = self.create_class_skill_surf()
+-            self.draw_class_skill_surf(main_surf)
+             if DB.constants.value('fatigue') and self.unit.team == 'player' and \
+                     game.game_vars.get('_fatigue'):
+                 if not self.fatigue_surf:
+@@ -595,10 +599,6 @@ class InfoMenuState(State):
+             self.draw_equipment_surf(main_surf)
+ 
+         elif self.state == 'support_skills':
+-            main_surf.blit(SPRITES.get('status_logo'), (100, WINHEIGHT - 42))
+-            if not self.skill_surf:
+-                self.skill_surf = self.create_skill_surf()
+-            self.draw_skill_surf(main_surf)
+             if not self.wexp_surf:
+                 self.wexp_surf = self.create_wexp_surf()
+             self.draw_wexp_surf(main_surf)
+@@ -607,9 +607,21 @@ class InfoMenuState(State):
+             self.draw_support_surf(main_surf)
+ 
+         elif self.state == 'notes':
++            # FE8R: the skills page. Class skills, then feats, then every other skill
++            main_surf.blit(SPRITES.get('class_skills'), (100, 22))
++            main_surf.blit(SPRITES.get('statuses'), (100, self._skill_rows_top() - 6))
+             if not self.notes_surf:
+                 self.notes_surf = self.create_notes_surf()
+             self.draw_notes_surf(main_surf)
++            if not self.class_skill_surf:
++                self.class_skill_surf = self.create_class_skill_surf()
++            self.draw_class_skill_surf(main_surf)
++            if not self.skill_surf:
++                self.skill_surf = self.create_skill_surf()
++            self.draw_skill_surf(main_surf)
++            if not self.feat_skill_surf:
++                self.feat_skill_surf = self.create_feat_skill_surf()
++            self.draw_feat_skill_surf(main_surf)
+ 
+         # Now put it in the right place
+         offset_x = max(96, 96 - self.scroll_offset_x)
+@@ -644,7 +656,7 @@ class InfoMenuState(State):
+                 highest_stat = curr_stat.maximum
+                 max_stat = self.unit.get_stat_cap(stat_nid)
+                 if max_stat > 0:
+-                    total_length = int(max_stat / highest_stat * 42)
++                    total_length = int(max_stat / highest_stat * 21)
+                     base_value = self.unit.stats.get(stat_nid, 0)
+                     subtle_stat_bonus = self.unit.subtle_stat_bonus(stat_nid)
+                     base_value += subtle_stat_bonus
+@@ -703,7 +715,7 @@ class InfoMenuState(State):
+                 other_stats.insert(0, 'GAUGE')
+                 other_stats.insert(0, 'TRV')
+         else:
+-            other_stats.insert(0, 'AID')
++            # FE8R: no Aid row
+             other_stats.insert(0, 'TRV')
+         if self.unit.get_max_mana() > 0:
+             other_stats.insert(0, 'MANA')
+@@ -788,7 +800,7 @@ class InfoMenuState(State):
+                     icons.draw_growth(surf, 'LEAD', self.unit, (111, 16 * true_idx + 24))
+                 else:
+                     icons.draw_stat(surf, 'LEAD', self.unit, (111, 16 * true_idx + 24))
+-                    lead_surf = engine.subsurface(SPRITES.get('lead_star'), (0, 0, 16, 16))
++                    lead_surf = engine.subsurface(SPRITES.get('lead_star'), (0, 16, 16, 16))
+                     surf.blit(lead_surf, (111, 16 * true_idx + 24))
+ 
+         return surf
+@@ -899,64 +911,26 @@ class InfoMenuState(State):
+             help_dlg = build_dialog_list(equipped_subitem if equipped_subitem else item, PageType.ITEM, unit=self.unit)
+             self.info_graph.register((96 + 8, y_pos, 120, 16), help_dlg, 'equipment', first=first)
+ 
+-        # Battle stats
+-        battle_surf = SPRITES.get('battle_info')
+-        top, left = 104, 12
+-        surf.blit(battle_surf, (left, top))
+-        # Populate battle info
+-        surf.blit(SPRITES.get('equipment_logo'), (14, top + 4))
+-        render_text(surf, ['text'], [text_funcs.translate('Rng')], ['yellow'], (78, top))
+-        rng_desc = text_funcs.translate_and_text_evaluate('Rng_desc', unit=self.unit)
+-        self.info_graph.register((96 + 78, top, 56, 16), rng_desc, 'equipment')
+-        render_text(surf, ['text'], [text_funcs.translate('Atk')], ['yellow'], (22, top + 16))
+-        atk_desc = text_funcs.translate_and_text_evaluate('Atk_desc', unit=self.unit)
+-        self.info_graph.register((96 + 14, top + 16, 64, 16), atk_desc, 'equipment')
+-        render_text(surf, ['text'], [text_funcs.translate('Hit')], ['yellow'], (22, top + 32))
+-        hit_desc = text_funcs.translate_and_text_evaluate('Hit_desc', unit=self.unit)
+-        self.info_graph.register((96 + 14, top + 32, 64, 16), hit_desc, 'equipment')
+-        if DB.constants.value('crit'):
+-            render_text(surf, ['text'], [text_funcs.translate('Crit')], ['yellow'], (78, top + 16))
+-            crit_desc = text_funcs.translate_and_text_evaluate('Crit_desc', unit=self.unit)
+-            self.info_graph.register((96 + 78, top + 16, 56, 16), crit_desc, 'equipment')
+-        else:
+-            render_text(surf, ['text'], [text_funcs.translate('AS')], ['yellow'], (78, top + 16))
+-            AS_desc = text_funcs.translate_and_text_evaluate('AS_desc', unit=self.unit)
+-            self.info_graph.register((96 + 78, top + 16, 56, 16), AS_desc, 'equipment')
+-        render_text(surf, ['text'], [text_funcs.translate('Avoid')], ['yellow'], (78, top + 32))
+-        avoid_desc = text_funcs.translate_and_text_evaluate('Avoid_desc', unit=self.unit)
+-        self.info_graph.register((96 + 78, top + 32, 56, 16), avoid_desc, 'equipment')
+-
+-        if weapon:
+-            rng = item_funcs.get_range_string(self.unit, weapon)
+-            dam = str(combat_calcs.damage(self.unit, weapon))
+-            acc = str(combat_calcs.accuracy(self.unit, weapon))
+-            crt = combat_calcs.crit_accuracy(self.unit, weapon)
+-            if crt is None:
+-                crt = '--'
+-            else:
+-                crt = str(crt)
+-        else:
+-            rng, dam, acc, crt = '--', '--', '--', '--'
+-
+-        avo = str(combat_calcs.avoid(self.unit, weapon))
+-        attack_speed = str(combat_calcs.attack_speed(self.unit, weapon))
+-        render_text(surf, ['text'], [rng], ['blue'], (127, top), HAlignment.RIGHT)
+-        render_text(surf, ['text'], [dam], ['blue'], (71, top + 16), HAlignment.RIGHT)
+-        render_text(surf, ['text'], [acc], ['blue'], (71, top + 32), HAlignment.RIGHT)
+-        if DB.constants.value('crit'):
+-            render_text(surf, ['text'], [crt], ['blue'], (127, top + 16), HAlignment.RIGHT)
+-        else:
+-            render_text(surf, ['text'], [attack_speed], ['blue'], (127, top + 16), HAlignment.RIGHT)
+-        render_text(surf, ['text'], [avo], ['blue'], (127, top + 32), HAlignment.RIGHT)
+-
++        # FE8R: no battle stats box here. The map's unit info box shows them
+         return surf
+ 
+     def draw_equipment_surf(self, surf):
+         surf.blit(self.equipment_surf, (96, 0))
+ 
+-    def create_skill_surf(self):
+-        surf = engine.create_surface((WINWIDTH - 96, 24), transparent=True)
+-        skills = [skill for skill in self.unit.skills if not (skill.class_skill or skill_system.hidden(skill, self.unit))]
++    # FE8R: skills live on the fourth page, six to a row
++    SKILLS_PER_ROW = 6
++
++    def _is_feat(self, skill) -> bool:
++        return any(component.nid == 'copysafe' for component in skill.components)
++
++    def _skill_rows_top(self) -> int:
++        """Where the rows of ordinary skills start. Units with feats leave a row for them"""
++        return 78 if 'Feat_Unit' in self.unit.tags else 66
++
++    def _create_skill_rows(self, skills, max_skills: int, top: int) -> engine.Surface:
++        """Draws the skills in rows on a surface that will be drawn at (96, top)"""
++        rows = max(1, (max_skills + self.SKILLS_PER_ROW - 1) // self.SKILLS_PER_ROW)
++        surf = engine.create_surface((WINWIDTH - 96, 24 * rows), transparent=True)
+         # stacked skills appear multiple times, but should be drawn only once
+         skill_counter = {}
+         unique_skills = []
+@@ -966,54 +940,38 @@ class InfoMenuState(State):
+                 unique_skills.append(skill)
+             else:
+                 skill_counter[skill.nid] += 1
+-        for idx, skill in enumerate(unique_skills[:6]):
+-            left_pos = idx * 24
+-            icons.draw_skill(surf, skill, (left_pos + 8, 4), compact=False, grey=skill_system.is_grey(skill, self.unit))
++        for idx, skill in enumerate(unique_skills[:max_skills]):
++            left_pos = (idx % self.SKILLS_PER_ROW) * 24
++            vert_pos = (idx // self.SKILLS_PER_ROW) * 24
++            icons.draw_skill(surf, skill, (left_pos + 2, 4 + vert_pos), compact=False, grey=skill_system.is_grey(skill, self.unit))
+             if skill_counter[skill.nid] > 1:
+                 text = str(skill_counter[skill.nid])
+-                render_text(surf, ['small'], [text], ['white'], (left_pos + 20 - 4 * len(text), 6))
++                render_text(surf, ['small'], [text], ['white'], (left_pos + 9 - 2 * len(text), 4 + vert_pos))
+             help_dlg = build_dialog_list(skill, PageType.SKILL, unit=self.unit)
+-            self.info_graph.register((96 + left_pos + 8, WINHEIGHT - 28, 16, 16), help_dlg, 'support_skills')
+-
++            self.info_graph.register((96 + left_pos + 2, top + vert_pos, 16, 16), help_dlg, 'notes')
+         return surf
+ 
++    def create_feat_skill_surf(self):
++        feat_skills = [skill for skill in self.unit.skills if self._is_feat(skill)]
++        return self._create_skill_rows(feat_skills, 6, 50)
++
++    def draw_feat_skill_surf(self, surf):
++        surf.blit(self.feat_skill_surf, (96, 50))
++
++    def create_skill_surf(self):
++        skills = [skill for skill in self.unit.skills
++                  if not self._is_feat(skill) and not skill.class_skill and not skill_system.hidden(skill, self.unit)]
++        return self._create_skill_rows(skills, 24, self._skill_rows_top())
++
+     def draw_skill_surf(self, surf):
+-        surf.blit(self.skill_surf, (96, WINHEIGHT - 32))
++        surf.blit(self.skill_surf, (96, self._skill_rows_top()))
+ 
+     def create_class_skill_surf(self):
+-        surf = engine.create_surface((WINWIDTH - 96, 24), transparent=True)
+         class_skills = [skill for skill in self.unit.skills if skill.class_skill and not skill_system.hidden(skill, self.unit)]
+-
+-        # stacked skills appear multiple times, but should be drawn only once
+-        skill_counter = {}
+-        unique_skills = list()
+-        for skill in class_skills:
+-            if skill.nid not in skill_counter:
+-                skill_counter[skill.nid] = 1
+-                unique_skills.append(skill)
+-            else:
+-                skill_counter[skill.nid] += 1
+-        for idx, skill in enumerate(unique_skills[:6]):
+-            left_pos = idx * 24
+-            icons.draw_skill(surf, skill, (left_pos + 8, 8), compact=False, grey=skill_system.is_grey(skill, self.unit))
+-            if skill_counter[skill.nid] > 1:
+-                text = str(skill_counter[skill.nid])
+-                render_text(surf, ['small'], [text], ['white'], (left_pos + 20 - 4 * len(text), 6))
+-            help_dlg = build_dialog_list(skill, PageType.SKILL, unit=self.unit)
+-            if self._extra_stat_row:
+-                self.info_graph.register((96 + left_pos + 8, WINHEIGHT - 22, 16, 16), help_dlg, 'personal_data')
+-                self.info_graph.register((96 + left_pos + 8, WINHEIGHT - 22, 16, 16), help_dlg, 'growths')
+-            else:
+-                self.info_graph.register((96 + left_pos + 8, WINHEIGHT - 32, 16, 16), help_dlg, 'personal_data')
+-                self.info_graph.register((96 + left_pos + 8, WINHEIGHT - 32, 16, 16), help_dlg, 'growths')
+-
+-        return surf
++        return self._create_skill_rows(class_skills, 6, 32)
+ 
+     def draw_class_skill_surf(self, surf):
+-        if self._extra_stat_row:
+-            surf.blit(self.class_skill_surf, (96, WINHEIGHT - 26))
+-        else:
+-            surf.blit(self.class_skill_surf, (96, WINHEIGHT - 36))
++        surf.blit(self.class_skill_surf, (96, 32))
+ 
+     def create_support_surf(self):
+         surf = engine.create_surface((WINWIDTH - 96, WINHEIGHT), transparent=True)
+diff --git a/app/engine/level_up.py b/app/engine/level_up.py
+index 98c1b292c..4b90aa630 100644
+--- a/app/engine/level_up.py
++++ b/app/engine/level_up.py
+@@ -32,14 +32,18 @@ class ExpState(State):
+ 
+     # The GBA waits 10 frames between the exp bar and the banner. Half a frame
+     # is taken off, since a frame is 16 or 17 ms
+-    banner_wait_time = utils.frames2ms(9.5)
++    banner_wait_time = 0  # FE8R: no pause before the banner (upstream: utils.frames2ms(9.5))
+     # On the map it then brings the music down to half over 16 frames, and only
+     # once it is down shows the banner, 18 frames on. After the banner it brings
+     # the music back up the same way, and the level up screen comes 19 frames on.
+     # In battle the music is left as it is
+     music_fade_time = utils.frames2ms(16)
+-    music_down_time = utils.frames2ms(17.5)
+-    music_up_time = utils.frames2ms(18.5)
++    # FE8R: the banner and the level up screen do not wait for the music (upstream: 17.5 and 18.5 frames)
++    music_down_time = 0
++    music_up_time = 0
++    # FE8R: the old engine advanced the banner twice a frame (once in update, once in draw), so the
++    # banner went by in half the time. Kept, since that is the speed the game was tuned to
++    banner_updates_per_frame = 2
+ 
+     dark_fuzz_background = image_mods.make_translucent(SPRITES.get('bg_black'), 0.66)
+ 
+@@ -85,7 +89,7 @@ class ExpState(State):
+             max_exp = 100 * (self.unit_klass.max_level - self.old_level) - self.old_exp
+             self.exp_gain = min(self.exp_gain, max_exp)
+ 
+-        self.total_time_for_exp = max(1, utils.frames2ms(abs(self.exp_gain)))  # 1 frame per exp
++        self.total_time_for_exp = max(1, utils.frames2ms(abs(self.exp_gain) * 0.5))  # FE8R: half a frame per exp
+ 
+         self.stat_changes = None
+         self.new_wexp = None
+@@ -162,7 +166,7 @@ class ExpState(State):
+             self.exp_bar.update(self.old_exp)
+             if self.mana_bar:
+                 self.mana_bar.update(self.old_mana)
+-            if current_time - self.start_time > 466:
++            if current_time - self.start_time > 233:  # FE8R: half the wait
+                 self.state.change('exp0')
+                 self.start_time = current_time
+                 get_sound_thread().play_sfx('Experience Gain', True)
+@@ -206,7 +210,7 @@ class ExpState(State):
+                 else:
+                     get_sound_thread().stop_sfx('Experience Gain')
+ 
+-            if current_time - self.start_time >= self.total_time_for_exp + 500:
++            if current_time - self.start_time >= self.total_time_for_exp + 100:  # FE8R: was 500
+                 get_sound_thread().stop_sfx('Experience Gain')  # Just in case
+                 self.state.clear()
+                 self.state.change('exp_leave')
+@@ -309,7 +313,12 @@ class ExpState(State):
+                 get_sound_thread().play_sfx('Level Up')
+                 self.level_up_sound_played = True
+ 
+-            if self.level_up_animation.update():
++            banner_done = False
++            for _ in range(self.banner_updates_per_frame):
++                banner_done = self.level_up_animation.update()
++                if banner_done:
++                    break
++            if banner_done:
+                 if self.combat_object:
+                     self.combat_object.darken_ui()
+                 self.state.change('level_screen')
+@@ -400,7 +409,7 @@ class ExpState(State):
+             self.start_time = current_time
+ 
+         elif self.state.get_state() == 'wait':
+-            if current_time - self.start_time > 1000:  # Wait a while
++            if current_time - self.start_time > 200:  # FE8R: was 1000
+                 game.state.back()
+ 
+     def draw(self, surf):
+@@ -475,13 +484,23 @@ class LevelUpScreen():
+     bg_top = bg_top.convert_alpha()
+     bg_bottom = SPRITES.get('level_screen_bottom')
+     bg_bottom = bg_bottom.convert_alpha()
++    # FE8R: a project made before the screen was split into two sprites has its own
++    # 'level_screen' and no top or bottom. Its screen is used whole, with its heading as the top
++    _whole = SPRITES.get('level_screen', fallback=None)
++    if _whole and _whole.get_size() != bg_bottom.get_size():
++        bg_bottom = _whole.convert_alpha()
++        _heading = (0, 0, bg_bottom.get_width(), bg_top.get_height())
++        bg_top = engine.subsurface(bg_bottom, _heading).copy()
++        # The bottom is drawn over the top, so it must not have the heading too
++        engine.fill(bg_bottom, (0, 0, 0, 0), _heading)
+     width = bg_bottom.get_width()
+     height = bg_bottom.get_height()
+ 
+     # The GBA shows a stat gain every 20 frames: a frame goes to picking the
+     # next one, and half a frame is taken off since a frame is 16 or 17 ms
+-    spark_time = utils.frames2ms(18.5)
+-    level_up_wait = 1366
++    # FE8R: the level up screen goes by twice as fast, and barely waits at the end
++    spark_time = utils.frames2ms(18.5) / 2
++    level_up_wait = 200
+     # The GBA's screen is gone in 9 frames. This one takes 10 to be off the screen
+     scroll_out_time = utils.frames2ms(9.5)
+ 
+@@ -491,7 +510,7 @@ class LevelUpScreen():
+         self.parent = parent
+         self.unit = unit
+         self.stat_list = [stat_changes.get(nid, 0) for nid in DB.stats.keys()]
+-        self.stat_list = self.stat_list[:8]  # Can only show first 8 stats on level up
++        self.stat_list = self.stat_list[:10]  # FE8R: shows the first 10 stats on level up, 5 a column
+         self.old_level = old_level
+         self.new_level = new_level
+         self.old_class = old_class
+@@ -526,8 +545,8 @@ class LevelUpScreen():
+         tl_offset = (0, 0)
+         if absolute:
+             tl_offset = self.topleft()
+-        if i >= 4:
+-            position = (self.width//2 + 8 + tl_offset[0], (i - 4) * 16 + 35 + tl_offset[1])
++        if i >= 5:
++            position = (self.width//2 + 8 + tl_offset[0], (i - 5) * 16 + 35 + tl_offset[1])
+         else:
+             position = (10 + tl_offset[0], i * 16 + 35 + tl_offset[1])
+         return position
+@@ -547,8 +566,8 @@ class LevelUpScreen():
+                 self.start_time = current_time
+ 
+         elif self.state == 'scroll_in':
+-            self.unit_scroll_offset = max(0, self.unit_scroll_offset - 8)
+-            self.screen_scroll_offset = max(0, self.screen_scroll_offset - 16)
++            self.unit_scroll_offset = max(0, self.unit_scroll_offset - 16)
++            self.screen_scroll_offset = max(0, self.screen_scroll_offset - 32)
+             if self.unit_scroll_offset == 0 and self.screen_scroll_offset == 0:
+                 self.state = 'init_wait'
+                 self.start_time = current_time
+@@ -567,7 +586,7 @@ class LevelUpScreen():
+             elif current_time - self.start_time > 500:
+                 if self.old_level != self.new_level:
+                     self.state = 'first_spark'
+-                    topleft = (87, 27)
++                    topleft = (89, 18)
+                     self.animations.append(self.make_spark(topleft))
+                     get_sound_thread().play_sfx('Level_Up_Level')
+                     self.start_time = current_time
+@@ -733,11 +752,11 @@ class LevelUpScreen():
+         return surf
+ 
+ class ExpBar():
+-    background = engine.subsurface(SPRITES.get('expbar'), (0, 0, 144, 24))
++    background = engine.subsurface(SPRITES.get('expbar'), (0, 0, 136, 24))  # FE8R: a narrower bar
+     begin = engine.subsurface(SPRITES.get('expbar'), (0, 24, 3, 7))
+     middle = engine.subsurface(SPRITES.get('expbar'), (3, 24, 1, 7))
+     end = engine.subsurface(SPRITES.get('expbar'), (4, 24, 2, 7))
+-    width = 144
++    width = 136
+     height = 24
+     bar_max = 100
+ 
+@@ -785,7 +804,7 @@ class ExpBar():
+         new_surf.blit(self.end, (10 + idx, 9))
+ 
+         # Blit current amount of exp
+-        FONT['number_small3'].blit_right(str(int(self.num)), new_surf, (self.width - 8, 4))
++        FONT['number_small3'].blit_right(str(int(self.num)), new_surf, (self.width - 4, 4))
+ 
+         # Transition
+         new_surf = engine.subsurface(new_surf, (0, self.offset, self.width, self.height - self.offset * 2))
+diff --git a/app/engine/menus.py b/app/engine/menus.py
+index d5eaea9e2..41204371e 100644
+--- a/app/engine/menus.py
++++ b/app/engine/menus.py
+@@ -2396,3 +2396,83 @@ class PrepGBA(Choice):
+             FONT[chp_font].blit(chapter, surf, (x_offset + 20, y_offset + chp_height - FONT[chp_font].height - 1))
+ 
+         return surf
++
++class ShopMarket(Market):
++    """
++    FE8R: a shop's goods, or what a unit could sell there, a page for each weapon type
++    as in the base's market. Unlike the market it lists only the items it is given,
++    and takes its stock from the shop rather than from the base's market
++    """
++    def __init__(self, owner, options, topleft, disp_value=None, stock: Optional[list] = None):
++        # How many of each item are left, by item nid. -1 is no limit
++        self.stock_by_nid = None
++        if stock:
++            self.stock_by_nid = {item.nid: amount for item, amount in zip(options, stock)}
++        super().__init__(owner, list(options), topleft, disp_value=disp_value, show_stock=bool(stock))
++
++    def _page_stock(self, items) -> Optional[list]:
++        if self.stock_by_nid is None:
++            return None
++        return [self.stock_by_nid.get(item.nid, -1) for item in items]
++
++    def build_menus(self):
++        sorted_dict = self.get_sorted_dict()
++        self.menus = {}
++        for w_type in self.order:
++            new_menu = Shop(self.owner, sorted_dict[w_type], self.topleft, self.disp_value, stock=self._page_stock(sorted_dict[w_type]))
++            new_menu.set_limit(7)
++            new_menu.set_hard_limit(True)
++            new_menu.gem = False
++            new_menu.shimmer = 2
++            self.menus[w_type] = new_menu
++
++    def get_sorted_dict(self):
++        all_items = self.options
++        sorted_dict = {}
++        for w_type in self.order:
++            sorted_dict[w_type] = [item for item in all_items if item_system.weapon_type(self.unit, item) == w_type]
++        sorted_dict['Default'] = [item for item in all_items if item_system.weapon_type(self.unit, item) is None
++                                  or item_system.weapon_type(self.unit, item) not in self.order]
++        for value in sorted_dict.values():
++            value.sort(key=lambda item: item_system.special_sort(self.unit, item) or 0)
++            value.sort(key=lambda item: item.name)
++            value.sort(key=lambda item: item_system.sell_price(self.unit, item) or 0)
++            value.sort(key=lambda item: item_system.full_price(self.unit, item) or 0)
++        return sorted_dict
++
++    def update_options(self, options=None):
++        if options is not None:
++            self.options = list(options)
++        sorted_dict = self.get_sorted_dict()
++        for name, menu in self.menus.items():
++            if self.show_stock:
++                menu.stock = self._page_stock(sorted_dict[name])
++            menu.update_bg()
++            menu.update_options(sorted_dict[name])
++
++    def decrement_stock(self):
++        item = self.get_current()
++        if self.stock_by_nid is not None and item and self.stock_by_nid.get(item.nid, -1) > 0:
++            self.stock_by_nid[item.nid] -= 1
++        super().decrement_stock()
++
++    def is_empty(self) -> bool:
++        return not self.options
++
++    def is_scrolling(self) -> bool:
++        return self.is_sliding() or self.get_menu().is_scrolling()
++
++    @property
++    def current_index(self) -> int:
++        return self.get_menu().current_index
++
++    def move_to(self, idx):
++        self.get_menu().move_to(idx)
++
++    def move_to_first_stocked_page(self):
++        """Opens on the first page that has anything on it"""
++        for idx, w_type in enumerate(self.order):
++            if self.menus[w_type].options:
++                self.selection_index = idx + 1
++                self.menu_index = idx
++                return
+diff --git a/app/engine/particles.py b/app/engine/particles.py
+index 53043dd4e..43a3b617c 100644
+--- a/app/engine/particles.py
++++ b/app/engine/particles.py
+@@ -208,6 +208,17 @@ class Raindrop(Particle):
+         if game.tilemap and (self.x > game.tilemap.width * TILEWIDTH or self.y > game.tilemap.height * TILEHEIGHT):
+             self.remove_me_flag = True
+ 
++class Blood(Particle):
++    """FE8R: a rain of blood"""
++    sprite = SPRITES.get('particle_blood_rain')
++    speed = 3
++
++    def update(self):
++        self.x += self.speed
++        self.y += self.speed * 4
++        if game.tilemap and (self.x > game.tilemap.width * TILEWIDTH or self.y > game.tilemap.height * TILEHEIGHT):
++            self.remove_me_flag = True
++
+ class Sand(Particle):
+     sprite = SPRITES.get('particle_sand')
+ 
+@@ -520,6 +531,9 @@ def create_system(nid, width, height, position):
+         # cover the whole map
+         creation_bounds = -theight * 3 // 8, twidth, -16, -8
+         ps = MapParticleSystem(nid, Raindrop, RAIN_ABUNDANCE, creation_bounds, (width, height))
++    elif nid == 'blood':
++        creation_bounds = -theight // 4, twidth, -16, -8
++        ps = MapParticleSystem(nid, Blood, .1, creation_bounds, (width, height))
+     elif nid == 'snow':
+         creation_bounds = -theight, twidth, -16, -8
+         ps = MapParticleSystem(nid, Snow, SNOW_ABUNDANCE, creation_bounds, (width, height))
+diff --git a/app/engine/prep.py b/app/engine/prep.py
+index 545367ae9..b701fc12c 100644
+--- a/app/engine/prep.py
++++ b/app/engine/prep.py
+@@ -520,7 +520,7 @@ class PrepFormationSelectState(MapState):
+                 # Else if solo unit and can pair-up
+                 # Give option between pair up and swap
+                 elif hovered_unit and pair_up_valid:
+-                    game.memory['child_menu'] = menus.Choice(self.unit, ['Pair Up', 'Swap'])
++                    game.memory['child_menu'] = menus.Choice(self.unit, ['Swap', 'Pair Up'])  # FE8R: Swap comes first
+                     game.state.change('prep_formation_menu')
+                 # Else if solo unit but cannot pair-up and I'm on the map
+                 # Swap us
+diff --git a/app/engine/promotion.py b/app/engine/promotion.py
+index 91272cf57..176534e17 100644
+--- a/app/engine/promotion.py
++++ b/app/engine/promotion.py
+@@ -8,11 +8,14 @@ from app.engine.fonts import FONT
+ from app.engine.sprites import SPRITES
+ from app.engine.sound import get_sound_thread
+ from app.engine.state import State
+-from app.engine import background, menus, engine, dialog, text_funcs, icons, \
+-    action, item_system, battle_animation
++from app.engine import (background, menus, engine, dialog, text_funcs, icons,
++                        action, item_system, battle_animation, help_menu)
+ from app.engine.combat.mock_combat import MockCombat
+ from app.engine.game_state import game
+ from app.engine.fluid_scroll import FluidScroll
++from app.engine.objects.skill import SkillObject
++# FE8R: the help boxes of the promotion choice screen, a set for each class on offer
++from app.engine.promotion_info_graph import InfoGraph
+ 
+ class PromotionChoiceState(State):
+     name = 'promotion_choice'
+@@ -59,9 +62,21 @@ class PromotionChoiceState(State):
+         display_options = self._get_choices()
+ 
+         self.menu = menus.Choice(self.unit, display_options, (14, 13))
+-        self.menu.set_limit(5)
++        self.menu.set_limit(3)
+         self.child_menu = None
++        self.skills = []
+ 
++        # FE8R: INFO shows help for the highlighted class and the skills it would teach
++        self.info_graph = InfoGraph()
++        self.info_graph.set_options(self.class_options)
++        self.info_flag = False
++
++        for idx, option in enumerate(self.class_options):
++            klass = DB.classes.get(option)
++            text = text_funcs.translate_and_text_evaluate(klass.desc, self=klass, unit=self.unit)
++            self.info_graph.register((14, 13 + 16 * idx, 160, 16), help_menu.HelpDialog(text, name=klass.name), option)
++
++        known_skills = {skill.nid for skill in self.unit.skills}
+         self.animations = []
+         self.weapon_icons = []
+         for option in self.class_options:
+@@ -75,6 +90,15 @@ class PromotionChoiceState(State):
+                 if weapon.usable:
+                     weapons.append(weapon_nid)
+             self.weapon_icons.append(weapons)
++            # FE8R: the skills the class would teach, apart from hidden ones and those the unit has
++            class_skills = []
++            for skill_level, skill_nid in klass.learned_skills:
++                if skill_nid in known_skills or "_hide" in skill_nid or skill_nid not in DB.skills:
++                    continue
++                skill = SkillObject.from_prefab(DB.skills.get(skill_nid))
++                self.info_graph.register((180 + 16 * len(class_skills), 6, 16, 16), help_menu.HelpDialog(skill.desc, name=skill.name), option)
++                class_skills.append(skill)
++            self.skills.append(class_skills)
+ 
+         # Platforms
+         if game.tilemap and self.unit.position:
+@@ -86,6 +110,9 @@ class PromotionChoiceState(State):
+         self.left_platform = engine.image_load(platform)
+         self.right_platform = engine.flip_horiz(self.left_platform.copy())
+ 
++        # FE8R: the panel of stat changes fills the bottom of the screen
++        self.promo_panel = engine.transform_scale(SPRITES.get('promotion_description'), (240, 72))
++
+         # For anim swoop in
+         self.anim_offset = 120
+         self.target_anim_offset = False
+@@ -102,60 +129,211 @@ class PromotionChoiceState(State):
+         first_push = self.fluid.update()
+         directions = self.fluid.get_directions()
+ 
++        # Handle mouse movement
+         current_idx = self.menu.get_current_index()
+         self.menu.handle_mouse()
+         new_idx = self.menu.get_current_index()
+         if current_idx != new_idx:  # Mouse moved
++            get_sound_thread().play_sfx('Select 6')
+             self.target_anim_offset = True
+             self.current_desc = self._get_desc()
+-
+-        if 'DOWN' in directions:
+-            if self.child_menu:
+-                if self.child_menu.move_down(first_push):
+-                    get_sound_thread().play_sfx('Select 6')
+-            else:
+-                if self.menu.move_down(first_push):
+-                    get_sound_thread().play_sfx('Select 6')
+-                self.target_anim_offset = True
+-                self.current_desc = self._get_desc()
+-        elif 'UP' in directions:
+-            if self.child_menu:
+-                if self.child_menu.move_up(first_push):
+-                    get_sound_thread().play_sfx('Select 6')
+-            else:
+-                if self.menu.move_up(first_push):
+-                    get_sound_thread().play_sfx('Select 6')
+-                self.target_anim_offset = True
+-                self.current_desc = self._get_desc()
+-
+-        elif event == 'BACK':
+-            if self.child_menu:
+-                get_sound_thread().play_sfx('Select 4')
+-                self.child_menu = None
+-            elif self.can_go_back:
+-                get_sound_thread().play_sfx('Select 4')
+-                game.state.back()
+-                if self.combat_item:
+-                    action.do(action.HasNotAttacked(self.unit))
+-                    item_system.reverse_use(self.unit, self.combat_item)
+-            else:
+-                # Can't go back...
+-                get_sound_thread().play_sfx('Error')
+-
+-        elif event == 'SELECT':
+-            if self.child_menu:
+-                selection = self.child_menu.get_current()
+-                if selection == 'Change':
+-                    get_sound_thread().play_sfx('Select 1')
+-                    self._proceed(self.class_options[self.menu.get_current_index()])
++            # Update info graph if in info mode
++            if self.info_flag:
++                self.info_graph.set_current_state(self.class_options[self.menu.get_current_index()])
++                self.info_graph.set_transition_in()
++
++        # Handle special info mode
++        if self.info_flag:
++            if event == 'INFO':
++                get_sound_thread().play_sfx('Info In')
++                self.menu.draw_cursor = False  # Use False instead of 0
++                self.menu.takes_input = True
++
++                if not self.info_graph.current_state:
++                    self.info_graph.set_current_state(self.class_options[self.menu.get_current_index()])
++
++                self.info_graph.set_transition_in()
++            elif 'DOWN' in directions:
++                get_sound_thread().play_sfx('Select 6')
++                if self.child_menu:
++                    self.child_menu.move_down(first_push)
+                 else:
++                    self.menu.move_down(first_push)
++                    self.target_anim_offset = True
++                    self.current_desc = self._get_desc()
++                    # Update help box
++                    self.info_graph.set_current_state(self.class_options[self.menu.get_current_index()])
++                    self.info_graph.set_transition_in()
++            elif 'UP' in directions:
++                get_sound_thread().play_sfx('Select 6')
++                if self.child_menu:
++                    self.child_menu.move_up(first_push)
++                else:
++                    self.menu.move_up(first_push)
++                    self.target_anim_offset = True
++                    self.current_desc = self._get_desc()
++                    # Update help box
++                    self.info_graph.set_current_state(self.class_options[self.menu.get_current_index()])
++                    self.info_graph.set_transition_in()
++            elif 'RIGHT' in directions:
++                get_sound_thread().play_sfx('Select 6')
++                self.info_graph.move_right()
++            elif 'LEFT' in directions:
++                get_sound_thread().play_sfx('Select 6')
++                self.info_graph.move_left()
++            elif event == 'BACK':
++                get_sound_thread().play_sfx('Info Out')
++                self.info_graph.set_transition_out()
++                self.info_flag = False
++                self.menu.draw_cursor = True  # Use True instead of 1
++                self.menu.draw_cursor = 1
++                self.menu.takes_input = True
++        else:
++            # Normal menu navigation (not in info mode)
++            if 'DOWN' in directions:
++                get_sound_thread().play_sfx('Select 6')
++                if self.child_menu:
++                    self.child_menu.move_down(first_push)
++                else:
++                    self.menu.move_down(first_push)
++                    self.target_anim_offset = True
++                    self.current_desc = self._get_desc()
++            elif 'UP' in directions:
++                get_sound_thread().play_sfx('Select 6')
++                if self.child_menu:
++                    self.child_menu.move_up(first_push)
++                else:
++                    self.menu.move_up(first_push)
++                    self.target_anim_offset = True
++                    self.current_desc = self._get_desc()
++
++            elif event == 'SELECT':
++                if self.child_menu:
++                    selection = self.child_menu.get_current()
++                    if selection == 'Change':
++                        get_sound_thread().play_sfx('Select 1')
++                        self._proceed(self.class_options[self.menu.get_current_index()])
++                    else:
++                        get_sound_thread().play_sfx('Select 4')
++                        self.child_menu = None
++                else:
++                    get_sound_thread().play_sfx('Select 1')
++                    selection = self.menu.get_current()
++                    self.menu.draw_cursor = 0
++                    self.menu.takes_input = False
++                    options = ['Change', 'Cancel']
++                    self.child_menu = menus.Choice(selection, options, self.menu)
++
++            elif event == 'BACK':
++                if self.child_menu:
+                     get_sound_thread().play_sfx('Select 4')
+                     self.child_menu = None
++                    self.menu.draw_cursor = 1
++                    self.menu.takes_input = True
++                elif self.can_go_back:
++                    get_sound_thread().play_sfx('Select 4')
++                    game.state.back()
++                    if self.combat_item:
++                        action.do(action.HasNotAttacked(self.unit))
++                        item_system.reverse_use(self.unit, self.combat_item)
++                else:
++                    # Can't go back...
++                    get_sound_thread().play_sfx('Error')
++
++
++            elif event == 'INFO':
++                # Enter info mode
++                get_sound_thread().play_sfx('Info In')
++
++                # Set the info graph to the current menu item's description
++                current_index = self.menu.get_current_index()
++                self.info_graph.set_current_state(self.class_options[current_index])
++
++                self.info_flag = True
++                self.menu.draw_cursor = False
++                self.info_graph.set_transition_in()
++
++    def _get_growth_changes(self):
++        current_klass = self.class_options[self.menu.get_current_index()]
++
++        base_growths = DB.units.get(self.unit.nid).growths
++        new_klass_growths = DB.classes.get(current_klass).growths
++        new_klass_growth_bonus = DB.classes.get(current_klass).growth_bonus
++
++        growth_changes = {nid: 0 for nid in DB.stats.keys()}
++
++        for stat_nid in growth_changes.keys():
++            base = base_growths.get(stat_nid, 0)
++            change = new_klass_growths.get(stat_nid, 0)
++            bonus_change = new_klass_growth_bonus.get(stat_nid, 0)
++
++            growth_changes[stat_nid] = base + bonus_change
++
++        return growth_changes
++
++    def _get_stat_changes(self):
++        current_klass = self.class_options[self.menu.get_current_index()]
++
++        promotion_gains = DB.classes.get(current_klass).promotion
++
++        current_stats = self.unit.stats
++        new_klass_maxes = DB.classes.get(current_klass).max_stats
++        new_klass_bases = DB.classes.get(current_klass).bases
++        old_klass_bases = DB.classes.get(self.unit.klass).bases
++
++        stat_changes = {nid: 0 for nid in DB.stats.keys()}
++        for stat_nid in DB.stats.keys():
++            stat_value = promotion_gains.get(stat_nid, 0)
++            if stat_value == -99:  # Just use the new klass base
++                stat_changes[stat_nid] = new_klass_bases.get(stat_nid, 0) - current_stats[stat_nid]
++            elif stat_value == -98:  # Use the new klass base only if it's bigger
++                stat_changes[stat_nid] = max(0, new_klass_bases.get(stat_nid, 0) - current_stats[stat_nid])
++            elif stat_value == -97: # Subtract the old klass base from the new klass base
++                change = new_klass_bases.get(stat_nid, 0) - old_klass_bases.get(stat_nid, 0)
++                current_stat = current_stats.get(stat_nid)
++                new_value = utils.clamp(change, -current_stat, new_klass_maxes.get(stat_nid, 0) + self.unit.stat_cap_modifiers.get(stat_nid, 0) - current_stat)
++                stat_changes[stat_nid] = new_value
+             else:
+-                get_sound_thread().play_sfx('Select 1')
+-                selection = self.menu.get_current()
+-                options = ['Change', 'Cancel']
+-                self.child_menu = menus.Choice(selection, options, self.menu)
++                max_gain_possible = new_klass_maxes.get(stat_nid, 0) + self.unit.stat_cap_modifiers.get(stat_nid, 0) - current_stats[stat_nid]
++                stat_changes[stat_nid] = min(stat_value, max_gain_possible)
++        return stat_changes
++
++    def get_promo_changes(self):
++        stat_changes = self._get_stat_changes()
++        growth_changes = self._get_growth_changes()
++
++        combined_changes = [
++            (nid, stat_changes.get(nid, 0), growth_changes.get(nid, 0))
++            for nid in DB.stats.keys()
++        ]
++        return combined_changes
++
++    def growth_colors(self, value):
++        color = 'yellow'
++        if value < 0: # Negative growths
++            color = 'purple'
++        elif value == 0: # Zero growths
++            color = 'grey'
++        elif value > 0 and value <= 20:
++            color = 'red-orange'
++        elif value > 20 and value <= 30:
++            color = 'light-red'
++        elif value > 30 and value <= 40:
++            color = 'pink-orange'
++        elif value > 40 and value <= 50:
++            color = 'light-orange'
++        elif value > 50 and value <= 60:
++            color = 'corn-yellow'
++        elif value > 60 and value <= 70:
++            color = 'light-green'
++        elif value > 70 and value <= 80:
++            color = 'olive-green'
++        elif value > 80 and value <= 90:
++            color = 'soft-green'
++        else:  # > 90
++            color = 'yellow-green'
++        return color
++
+ 
+     def _get_desc(self):
+         current_klass = self.class_options[self.menu.get_current_index()]
+@@ -199,28 +377,59 @@ class PromotionChoiceState(State):
+ 
+         self.bg.draw(surf)
+ 
+-        top = WINHEIGHT - 72
++        top = WINHEIGHT - 99
+         surf.blit(self.left_platform, (WINWIDTH//2 - self.left_platform.get_width() + self.anim_offset + 52, top))
+         surf.blit(self.right_platform, (WINWIDTH//2 + self.anim_offset + 52, top))
+         anim = self.animations[self.menu.get_current_index()]
+         if anim:
+-            anim.draw(surf, (self.anim_offset + 12, 0))
+-
+-        # Class Reel
+-        FONT['class'].blit(self.menu.get_current(), surf, (114, 5))
++            anim.draw(surf, (self.anim_offset + 12, -27))
+ 
+         # Weapon Icons
+         for idx, weapon in enumerate(self.weapon_icons[self.menu.get_current_index()]):
+-            icons.draw_weapon(surf, weapon, (130 + 16 * idx, 32))
++            icons.draw_weapon(surf, weapon, (114 + 16 * idx, 5))
++
++        # FE8R: icons of the skills the class would teach
++        for idx, skill in enumerate(self.skills[self.menu.get_current_index()]):
++            icons.draw_skill(surf, skill, (180 + 16 * idx, 5), simple=True)
+ 
+         if self.menu:
+             self.menu.draw(surf)
+         if self.child_menu:
+             self.child_menu.draw(surf)
+ 
+-        surf.blit(SPRITES.get('promotion_description'), (6, 112))
+-        if self.current_desc:
+-            self.current_desc.draw(surf)
++        # FE8R: in place of the class description, how the unit's stats and growths would change
++        surf.blit(self.promo_panel, (0, 96))
++
++        left, top = 8, 104
++        font = FONT['text_numbers']
++        gap = font.width('999') + 2
++        inset = 4
++        header_font = FONT['small']
++        header_font.blit('STAT CHANGES', surf, (left + 2, top - 11))
++        header_font.blit('NEW GROWTHS', surf, (left + 2, top + 10))
++
++        idx = 0
++        for nid, stat, growth in self.get_promo_changes():
++            if nid == 'LEAD':
++                continue
++            x = left + inset + idx * gap
++            # Stat changes
++            if stat == 0:
++                color = 'grey'
++            else:
++                color = 'light-red' if stat < 0 else 'olive-green'
++            font.blit_right(str(abs(stat)), surf, (x + 12, top + 2), color=color)
++            # New growths
++            if nid in ('CON', 'MOV'):
++                font.blit_right('--', surf, (x + 12, top + 24), color='grey')
++            else:
++                font.blit_right(str(abs(growth)), surf, (x + 12, top + 24), color=self.growth_colors(growth))
++            # The stat names
++            font.blit_center('Luk' if nid == 'LCK' else nid.capitalize(), surf, (x + 3, top + 36))
++            idx += 1
++
++        if self.info_graph.current_bb or self.info_flag:
++            self.info_graph.draw(surf)
+ 
+         return surf
+ 
+diff --git a/app/engine/promotion_info_graph.py b/app/engine/promotion_info_graph.py
+new file mode 100644
+index 000000000..7f88c960a
+--- /dev/null
++++ b/app/engine/promotion_info_graph.py
+@@ -0,0 +1,151 @@
++from dataclasses import dataclass
++
++from app.engine import engine, help_menu, menus
++
++import logging
++
++@dataclass
++class BoundingBox():
++    idx: int = 0
++    aabb: tuple = None
++    help_box: help_menu.HelpDialog = None
++    state: str = None
++    first: bool = False
++
++class InfoGraph():
++    draw_all_bbs: bool = False
++
++    def __init__(self):
++        #self.registry = {state: [] for state in promo_states}
++        #self.registry.update({'growths': []})
++        self.registry = {'personal_data': [], 'growths': []}  # Initialize registry so it exists immediately
++        self.current_bb = None
++        self.last_bb = None
++        self.current_state = None
++        self.cursor = menus.Cursor()
++        self.first_bb = None
++
++    def set_options(self, options):
++        self.options = options
++        self.registry = {state: [] for state in self.options}  # Initialize registry with class options
++        self.registry['growths'] = []  # Ensure 'growths' exists
++        self.registry['personal_data'] = []  # Ensure 'personal_data' exists
++
++    def clear(self):
++        self.registry = {state: [] for state in self.options}  # Reset registry
++        self.registry['growths'] = []
++        self.registry['personal_data'] = []  # Ensure 'personal_data' is not deleted
++        self.current_bb = None
++        self.last_bb = None
++        self.first_bb = None
++
++    def set_current_state(self, state):
++        self.current_state = state
++
++    def register(self, aabb, help_box, state, first=False):
++        if isinstance(help_box, str):
++            help_box = help_menu.HelpDialog(help_box)
++
++        if state == 'all':
++            for s in self.registry:
++                idx = len(self.registry[s])
++                self.registry[s].append(BoundingBox(idx, aabb, help_box, s, first))
++        else:
++            idx = len(self.registry[state])
++            self.registry[state].append(BoundingBox(idx, aabb, help_box, state, first))
++
++    def set_transition_in(self):
++
++        if not self.current_state or self.current_state not in self.registry:
++            return
++
++        if self.last_bb and self.last_bb.state == self.current_state:
++            self.current_bb = self.last_bb
++            self.current_bb.help_box.set_transition_in()
++        elif self.registry[self.current_state]:
++            for bb in self.registry[self.current_state]:
++                if bb.first:
++                    self.current_bb = bb
++                    self.current_bb.help_box.set_transition_in()
++                    break
++            else:
++                # For now, just use first help dialog
++                self.current_bb = self.registry[self.current_state][0]
++                self.current_bb.help_box.set_transition_in()
++
++    def set_transition_out(self):
++        if self.current_bb:
++            self.current_bb.help_box.set_transition_out()
++        self.last_bb = self.current_bb
++        self.current_bb = None
++
++    def _move(self, boxes, horiz=False):
++        if not boxes:
++            return
++        if self.current_bb:
++            center_point = (self.current_bb.aabb[0] + self.current_bb.aabb[2]/2,
++                            self.current_bb.aabb[1] + self.current_bb.aabb[3]/2)
++            closest_box = None
++            max_distance = 1e6
++            # First try to find a close box by moving in the right direction
++            horiz_penalty, vert_penalty = 1, 1
++            if horiz:
++                vert_penalty = 10
++            else:
++                horiz_penalty = 10
++            for bb in boxes:
++                curr_topleft = self.current_bb.aabb[:2]
++                other_topleft = bb.aabb[:2]
++                distance = horiz_penalty * (curr_topleft[0] - other_topleft[0])**2 + vert_penalty * (curr_topleft[1] - other_topleft[1])**2
++                if distance < max_distance:
++                    max_distance = distance
++                    closest_box = bb
++            # Find the closest box from boxes by comparing center points
++            if not closest_box:
++                for bb in boxes:
++                    bb_center = (bb.aabb[0] + bb.aabb[2]/2, bb.aabb[1] + bb.aabb[3]/2)
++                    distance = (center_point[0] - bb_center[0])**2 + (center_point[1] - bb_center[1])**2
++                    if distance < max_distance:
++                        max_distance = distance
++                        closest_box = bb
++            self.current_bb = closest_box
++
++    def move_left(self):
++        boxes = [bb for bb in self.registry[self.current_state] if bb.aabb[0] < self.current_bb.aabb[0]]
++        self._move(boxes, horiz=True)
++
++    def move_right(self):
++        boxes = [bb for bb in self.registry[self.current_state] if bb.aabb[0] > self.current_bb.aabb[0]]
++        self._move(boxes, horiz=True)
++
++    def move_up(self):
++        boxes = [bb for bb in self.registry[self.current_state] if bb.aabb[1] < self.current_bb.aabb[1]]
++        self._move(boxes)
++
++    def move_down(self):
++        boxes = [bb for bb in self.registry[self.current_state] if bb.aabb[1] > self.current_bb.aabb[1]]
++        self._move(boxes)
++
++    def handle_mouse(self, mouse_position):
++        x, y = mouse_position
++        for bb in self.registry[self.current_state]:
++            if bb.aabb[0] <= x < bb.aabb[0] + bb.aabb[2] and \
++                    bb.aabb[1] <= y < bb.aabb[1] + bb.aabb[3]:
++                self.current_bb = bb
++
++    def draw(self, surf):
++        if self.draw_all_bbs:
++            for bb in self.registry[self.current_state]:
++                s = engine.create_surface((bb.aabb[2], bb.aabb[3]), transparent=True)
++                engine.fill(s, (10 * bb.idx, 10 * bb.idx, 0, 128))
++                surf.blit(s, (bb.aabb[0], bb.aabb[1]))
++        if self.current_bb:
++            # right = self.current_bb.aabb[0] >= int(0.75 * WINWIDTH)
++            right = False
++            pos = (max(0, self.current_bb.aabb[0] - 32), self.current_bb.aabb[1] + 13)
++
++            cursor_pos = (max(0, self.current_bb.aabb[0] - 4), self.current_bb.aabb[1])
++            self.cursor.update()
++            self.cursor.draw(surf, *cursor_pos)
++
++            self.current_bb.help_box.draw(surf, pos, right)
+diff --git a/app/engine/settings.py b/app/engine/settings.py
+index 58189c780..bf8146a29 100644
+--- a/app/engine/settings.py
++++ b/app/engine/settings.py
+@@ -48,6 +48,8 @@ config = [('animation', ['Always', 'Your Turn', 'Combat Only', 'Never'], 0),
+           ('grid_opacity', [int(255 * x / 10.0) for x in range(11)], 7),
+           ('autoend_turn', bool, 14),
+           ('confirm_end', bool, 14),
++          ('dialogue_voices', bool, 4),
++          ('combat_voices', bool, 4),
+           ('display_hints', bool, 3),
+           ('rumble', bool, 15)]
+ if sys.platform == 'emscripten':
+diff --git a/app/engine/skill_components/aesthetic_components.py b/app/engine/skill_components/aesthetic_components.py
+index 87cd2979a..f2170b800 100644
+--- a/app/engine/skill_components/aesthetic_components.py
++++ b/app/engine/skill_components/aesthetic_components.py
+@@ -207,6 +207,26 @@ class ChangeMapPalette(SkillComponent):
+     def change_map_palette(self, unit):
+         return self.value
+ 
++class ChangeMapSprite(SkillComponent):
++    nid = 'change_map_sprite'
++    desc = "Change the unit's map sprite to the map sprite with this NID. Does not work well with conditions."
++    tag = SkillTags.AESTHETIC
++
++    expose = ComponentType.String
++    value = ''
++
++    def after_add(self, unit, skill):
++        unit.sprite.load_sprites()
++
++    def after_add_from_restore(self, unit, skill):
++        unit.sprite.load_sprites()
++
++    def after_remove(self, unit, skill):
++        unit.sprite.load_sprites()
++
++    def change_map_sprite(self, unit):
++        return self.value
++
+ class ChangeAnimation(SkillComponent):
+     nid = 'change_animation'
+     desc = "Change the unit's animation to the specified NID"
+diff --git a/app/engine/skill_components/base_components.py b/app/engine/skill_components/base_components.py
+index 484d5aa87..f57dbd136 100644
+--- a/app/engine/skill_components/base_components.py
++++ b/app/engine/skill_components/base_components.py
+@@ -140,6 +140,27 @@ class CannotUseWeaponType(SkillComponent):
+     def forbidden_wtypes(self, unit):
+         return self.value
+ 
++class CanUseWeaponTypes(SkillComponent):
++    nid = 'wexp_usable_list'
++    desc = 'Unit can use these weapon types, regardless of class'
++    tag = SkillTags.BASE
++
++    expose = (ComponentType.List, ComponentType.WeaponType)
++
++    def usable_wtypes(self, unit):
++        # One hashable value for the hook; unit_funcs.usable_wtypes spreads it out
++        return tuple(self.value)
++
++class CannotUseWeaponTypes(SkillComponent):
++    nid = 'wexp_unusable_list'
++    desc = 'Unit cannot use these weapon types, regardless of class'
++    tag = SkillTags.BASE
++
++    expose = (ComponentType.List, ComponentType.WeaponType)
++
++    def forbidden_wtypes(self, unit):
++        return tuple(self.value)
++
+ class EnemyWexpMultiplier(SkillComponent):
+     nid = 'enemy_wexp_multiplier'
+     desc = "Unit gives a multiplier to the wexp gained by others in combat"
+diff --git a/app/engine/status_upkeep.py b/app/engine/status_upkeep.py
+index 243a0c9fa..cbc605f8b 100644
+--- a/app/engine/status_upkeep.py
++++ b/app/engine/status_upkeep.py
+@@ -56,6 +56,31 @@ class StatusUpkeepState(MapState):
+     def can_process(self, cur_unit) -> bool:
+         return cur_unit.position or self.is_traveler(cur_unit)
+ 
++    def is_protected(self, unit) -> bool:
++        """FE8R: upkeep and endstep damage never kills a player unit or a boss. It leaves them on 1 HP"""
++        return unit.team == 'player' or 'Boss' in unit.tags
++
++    def merge_hp_changes(self):
++        """
++        FE8R: everything that changes the unit's HP this upkeep becomes one change, shown as one
++        movement of the HP bar. For a protected unit it stops at 1 HP, and so do the damage numbers
++        """
++        unit = self.cur_unit
++        hp_changes = [act for act in self.actions if isinstance(act, action.ChangeHP) and act.unit is unit]
++        if not hp_changes:
++            return
++        total = sum(act.num for act in hp_changes)
++        protected = self.is_protected(unit)
++        if protected and unit.get_hp() + total <= 0:
++            total = -(unit.get_hp() - 1)
++        self.actions[:] = [act for act in self.actions if act not in hp_changes]
++        if total != 0:
++            self.actions.insert(0, action.ChangeHP(unit, total))
++        if protected:
++            for brush in self.playback:
++                if brush.nid == 'damage_numbers' and brush.unit is unit and brush.damage >= unit.get_hp():
++                    brush.damage = max(0, unit.get_hp() - 1)
++
+     def bad_status_wears_off(self) -> bool:
+         """Whether the actions about to be done take a bad status, one the player is shown, off the unit"""
+         for act in self.actions:
+@@ -105,7 +130,10 @@ class StatusUpkeepState(MapState):
+                     for item in skill_system.get_extra_abilities(self.cur_unit).values():
+                         item_system.on_upkeep(self.actions, self.playback, self.cur_unit, item)
+                 self.worn_off = self.bad_status_wears_off()
+-                if self.playback and self.cur_unit.position:  # Travelers skip this part
++                self.merge_hp_changes()
++                # FE8R: a change of HP is shown even if nothing came with it to play
++                changes_hp = any(isinstance(act, action.ChangeHP) for act in self.actions)
++                if (self.playback or changes_hp) and self.cur_unit.position:  # Travelers skip this part
+                     game.cursor.set_pos(self.cur_unit.position)
+                     game.state.change('move_camera')
+                     self.cur_unit.sprite.change_state('selected')
+@@ -183,6 +211,9 @@ class StatusUpkeepState(MapState):
+                 target.sprite.add_damage_number(damage)
+ 
+     def check_death(self):
++        if self.cur_unit.get_hp() <= 0 and self.is_protected(self.cur_unit):
++            # FE8R: should not be reached, since the HP change stops at 1
++            self.cur_unit.set_hp(1)
+         if self.cur_unit.get_hp() <= 0:
+             # Handle death
+             if self.is_traveler(self.cur_unit):
+diff --git a/app/engine/ui_view.py b/app/engine/ui_view.py
+index 6f1792b6a..71abef970 100644
+--- a/app/engine/ui_view.py
++++ b/app/engine/ui_view.py
+@@ -327,10 +327,22 @@ class UIView():
+         return surf
+ 
+     def create_unit_info(self, unit):
++        """
++        FE8R: the unit info box also gives the unit's battle stats beneath the usual
++        name, HP and weapon, on a pale panel. HP past 999 is hidden
++        """
+         font = FONT['info-grey']
+-        dimensions = (112, 40)
+-        width, height = dimensions
+-        surf = SPRITES.get('unit_info_bg').copy()
++        width, height = 112, 75
++        # The height of the name and HP part, which everything in it is placed by
++        top_height = 40
++        bg = SPRITES.get('unit_info_bg')
++        surf = engine.create_surface((max(bg.get_width(), width), max(bg.get_height(), height)), transparent=True)
++        surf.blit(bg, (0, 0))
++
++        panel = engine.create_surface((124, 65), transparent=True)
++        engine.fill(panel, (255, 255, 255, 150))
++        surf.blit(panel, (5, 7))
++
+         top, left = 4, 6
+         if not unit.portrait_nid and unit.faction:
+             icons.draw_faction(surf, DB.factions.get(unit.faction), (left + 1, top + 4))
+@@ -346,31 +358,61 @@ class UIView():
+         font.blit(name, surf, pos)
+ 
+         # Health text
+-        surf.blit(SPRITES.get('unit_info_hp'), (left + 34, top + height - 20))
+-        surf.blit(SPRITES.get('unit_info_slash'), (left + 66, top + height - 19))
++        surf.blit(SPRITES.get('unit_info_hp'), (left + 34, top + top_height - 20))
+         current_hp = unit.get_hp()
+         max_hp = unit.get_max_hp()
+-        font.blit_right(str(current_hp), surf, (left + 66, top + 16))
+-        font.blit_right(str(max_hp), surf, (left + 90, top + 16))
++        current_hp_text = '???' if current_hp > 999 else str(current_hp)
++        max_hp_text = '???' if max_hp > 999 else str(max_hp)
++        # Three digits need the slash further right
++        slash_x, max_hp_x = (72, 100) if max_hp > 99 else (66, 90)
++        surf.blit(SPRITES.get('unit_info_slash'), (left + slash_x, top + top_height - 19))
++        font.blit_right(current_hp_text, surf, (left + slash_x, top + 16))
++        font.blit_right(max_hp_text, surf, (left + max_hp_x, top + 16))
+ 
+         # Health BG
+         bg_surf = SPRITES.get('health_bar2_bg')
+-        surf.blit(bg_surf, (left + 36, top + height - 10))
++        surf.blit(bg_surf, (left + 36, top + top_height - 10))
+ 
+         # Health Bar
+-        hp_ratio = utils.clamp(current_hp / float(max_hp), 0, 1)
++        hp_ratio = utils.clamp(current_hp / float(max_hp), 0, 1) if max_hp else 0
+         if hp_ratio > 0:
+             hp_surf = SPRITES.get('health_bar2')
+             idx = int(hp_ratio * hp_surf.get_width())
+             hp_surf = engine.subsurface(hp_surf, (0, 0, idx, 2))
+-            surf.blit(hp_surf, (left + 37, top + height - 9))
++            surf.blit(hp_surf, (left + 37, top + top_height - 9))
+ 
+         # Weapon Icon
+         weapon = unit.get_weapon()
+         icon = icons.get_icon(weapon)
+         if icon:
+-            pos = (left + width - 20, top + height//2 - 8)
++            pos = (left + width - 9, top + top_height//2 - 8)
+             surf.blit(icon, pos)
++
++        # Battle stats, in two columns of three rows
++        stats_top = top_height - 3
++        label_x, value_x = (left + 2, left + 56), (left + 50, left + 100)
++
++        def blit_stat(column: int, row: int, label: str, value: str, value_right: Optional[int] = None):
++            y = stats_top + 10 * row
++            font.blit(text_funcs.translate(label), surf, (label_x[column], y))
++            font.blit_right(value, surf, (value_right if value_right is not None else value_x[column], y))
++
++        crt = combat_calcs.crit_accuracy(unit, weapon) if weapon else None
++        blit_stat(0, 0, 'Hit', str(combat_calcs.accuracy(unit, weapon)) if weapon else '--')
++        blit_stat(1, 0, 'Crit', str(crt) if crt is not None else '--')
++        blit_stat(0, 1, 'Atk', str(combat_calcs.damage(unit, weapon)) if weapon else '--')
++        blit_stat(1, 1, 'Avd', str(combat_calcs.avoid(unit, weapon)))
++        blit_stat(0, 2, 'AS', str(combat_calcs.attack_speed(unit, weapon)) if weapon else '--')
++
++        def_stat, res_stat = unit.get_stat('DEF'), unit.get_stat('RES')
++        if def_stat > 99 or res_stat > 99:
++            def_res_right = left + 120
++        elif def_stat > 9 and res_stat > 9:
++            def_res_right = left + 108
++        else:
++            def_res_right = left + 105
++        blit_stat(1, 2, 'D/R', '%s/%s' % (def_stat, res_stat), def_res_right)
++
+         return surf
+ 
+     def create_tile_info(self, coord):
+@@ -568,8 +610,11 @@ class UIView():
+                 # x_pos - 1 to center -- with general center of 2 digit numbers
+                 FONT['text-blue'].blit_right('--', surf, (x_pos - 1, y_pos))
+                 return
+-            if not isinstance(num, str) and num >= 100:
++            # FE8R: three digit numbers are written out. Only 999 and up gets the sprite
++            if not isinstance(num, str) and num >= 999:
+                 surf.blit(SPRITES.get('blue_100'), (x_pos - 15, y_pos))
++            elif not isinstance(num, str) and num >= 100:
++                FONT['text-blue'].blit_right(str(num), surf, (x_pos + 2, y_pos))
+             else:
+                 FONT['text-blue'].blit_right(str(num), surf, (x_pos, y_pos))
+ 
+@@ -612,6 +657,9 @@ class UIView():
+                 if crit_flag:
+                     c = combat_calcs.compute_crit(a_assist, defender, a_assist.get_weapon(), resolve_weapon(defender), 'attack', (0, 0))
+                     blit_num(surf, c, 112, 67 + y_offset_as)
++            # FE8R: the assisting partner's chibi
++            if a_assist.portrait_nid:
++                icons.draw_chibi(surf, a_assist.portrait_nid, (92, 3))
+ 
+         if d_assist_flag:
+             mt = combat_calcs.compute_assist_damage(d_assist, attacker, d_assist.get_weapon(), weapon, 'defense', (0, 0))
+@@ -982,16 +1030,16 @@ class UIView():
+             running_height += 16
+             # Blit HP
+             FONT['text-yellow'].blit('HP', bg_surf, (9, running_height))
+-            # Blit /
+-            FONT['text-yellow'].blit('/', bg_surf, (width - 25, running_height))
+-            # Blit stats['HP']
+-            maxhp = str(defender.get_max_hp())
++            # FE8R: room for three digits each side of the slash, and HP past 999 is hidden
++            FONT['text-yellow'].blit('/', bg_surf, (width - 35, running_height))
++            maxhp = defender.get_max_hp()
++            maxhp = '???' if maxhp > 999 else str(maxhp)
+             maxhp_width = FONT['text-blue'].width(maxhp)
+             FONT['text-blue'].blit(maxhp, bg_surf, (width - 5 - maxhp_width, running_height))
+-            # Blit currenthp
+-            currenthp = str(defender.get_hp())
++            currenthp = defender.get_hp()
++            currenthp = '???' if currenthp > 999 else str(currenthp)
+             currenthp_width = FONT['text-blue'].width(currenthp)
+-            FONT['text-blue'].blit(currenthp, bg_surf, (width - 26 - currenthp_width, running_height))
++            FONT['text-blue'].blit(currenthp, bg_surf, (width - 43 - currenthp_width, running_height))
+ 
+             if mt is not None:
+                 running_height += 16
+diff --git a/app/engine/unit_funcs.py b/app/engine/unit_funcs.py
+index c66cae014..c0dac2bde 100644
+--- a/app/engine/unit_funcs.py
++++ b/app/engine/unit_funcs.py
+@@ -627,6 +627,16 @@ def wait(unit: UnitObject, actively_chosen: bool = False):
+         action.do(action.Wait(unit))
+         skill_system.on_wait(unit, actively_chosen)
+ 
++def _weapon_types(values) -> Set[NID]:
++    """FE8R: a skill may name one weapon type or a tuple of them"""
++    found = set()
++    for value in values:
++        if isinstance(value, (tuple, list, set, frozenset)):
++            found.update(value)
++        else:
++            found.add(value)
++    return found
++
+ def usable_wtypes(unit: UnitObject) -> Set[NID]:
+     """
+     Retrieves the set of weapon types usable by the unit.
+@@ -645,7 +655,7 @@ def usable_wtypes(unit: UnitObject) -> Set[NID]:
+     klass = DB.classes.get(unit.klass)
+     klass_weapons = klass.wexp_gain
+     klass_usable = set([wtype_name for wtype_name, wtype_info in klass_weapons.items() if wtype_info.usable])
+-    return (klass_usable | skill_system.usable_wtypes(unit)) - skill_system.forbidden_wtypes(unit)
++    return (klass_usable | _weapon_types(skill_system.usable_wtypes(unit))) - _weapon_types(skill_system.forbidden_wtypes(unit))
+ 
+ def get_weapon_cap(unit: UnitObject, weapon_type: NID) -> int:
+     """
+diff --git a/app/engine/unit_sprite.py b/app/engine/unit_sprite.py
+index a2884e36c..fe9756ff1 100644
+--- a/app/engine/unit_sprite.py
++++ b/app/engine/unit_sprite.py
+@@ -201,12 +201,18 @@ class MapSprite():
+ def load_map_sprite(unit: UnitObject | UnitPrefab, team='player'):
+     klass = DB.classes.get(unit.klass)
+     nid = klass.map_sprite_nid
++    # FE8R: a skill can give the unit another map sprite, such as a shifted form's
++    if isinstance(unit, UnitObject):
++        override = skill_system.change_map_sprite(unit)
++        if override and RESOURCES.map_sprites.get(override):
++            nid = override
++    base_nid = nid
+     variant = skill_system.change_variant(unit) if isinstance(unit, UnitObject) else unit.variant
+     if variant:
+         nid += variant
+     res = RESOURCES.map_sprites.get(nid)
+     if not res:  # Try without unit variant
+-        res = RESOURCES.map_sprites.get(klass.map_sprite_nid)
++        res = RESOURCES.map_sprites.get(base_nid)
+     if not res:
+         return None
+     
+diff --git a/app/engine/voices.py b/app/engine/voices.py
+new file mode 100644
+index 000000000..62f05020b
+--- /dev/null
++++ b/app/engine/voices.py
+@@ -0,0 +1,49 @@
++"""
++FE8R voice clips.
++
++A unit's clips are sound effects named `<unit nid><kind><number>`, such as
++`EirikaAttack1` or `SethDeath2`. One of the unit's clips of the asked kind is
++picked at random each time. A unit without clips of that kind stays silent.
++
++Combat clips obey the `combat_voices` setting, event clips `dialogue_voices`.
++"""
++from __future__ import annotations
++
++import random
++import re
++from typing import List, Optional
++
++import app.engine.config as cf
++from app.data.resources.resources import RESOURCES
++from app.engine.sound import get_sound_thread
++from app.utilities.typing import NID
++
++COMBAT = 'combat_voices'
++DIALOGUE = 'dialogue_voices'
++
++def enabled(setting: str) -> bool:
++    return bool(cf.SETTINGS.get(setting, 1))
++
++def get_clips(unit_nid: NID, kind: str) -> List[NID]:
++    """Every sound effect named `<unit_nid><kind><number>`"""
++    pattern = re.compile(re.escape(unit_nid + kind) + r'\d+$')
++    return [nid for nid in RESOURCES.sfx.keys() if pattern.match(nid)]
++
++def play(unit_nid: Optional[NID], kind: str, setting: str = COMBAT, volume: float = 1.0) -> Optional[NID]:
++    """Plays one of the unit's clips of this kind. Returns the clip played, if any"""
++    if not unit_nid or not enabled(setting):
++        return None
++    clips = get_clips(unit_nid, kind)
++    if not clips:
++        return None
++    clip = random.choice(clips)
++    get_sound_thread().play_sfx(clip, volume=volume)
++    return clip
++
++def play_from_event(event, global_unit, kind: str, volume=1.0) -> None:
++    """An event command's clip for a unit, which obeys the dialogue voices setting"""
++    unit = event._get_unit(global_unit)
++    if not unit:
++        event.logger.error("unit voice (%s): Couldn't find unit %s" % (kind, global_unit))
++        return
++    play(unit.nid, kind, DIALOGUE, float(volume))
+diff --git a/app/events/event.py b/app/events/event.py
+index 648079801..4650c0e81 100644
+--- a/app/events/event.py
++++ b/app/events/event.py
+@@ -45,7 +45,7 @@ class CommandFailedError(EventError):
+     what = "Event command failed."
+ 
+ class Event():
+-    skippable = {"wait", "bop_portrait", "sound",
++    skippable = {"wait", "dialogue_voice", "happy_chatter", "unhappy_chatter", "bop_portrait", "sound",
+                  "location_card", "credits", "ending"}
+ 
+     def __init__(self, event_prefab: EventPrefab, trigger: triggers.EventTrigger, game: GameState = None):
+diff --git a/app/events/event_commands.py b/app/events/event_commands.py
+index 13bddd1a1..25358b65d 100644
+--- a/app/events/event_commands.py
++++ b/app/events/event_commands.py
+@@ -3876,6 +3876,72 @@ Example: change_team_palette;player;map_sprite_green;GenericGreen;green
+     optional_keywords = ['MapSpritePalette', 'CombatVariantPalette', 'CombatColor']
+     keyword_types = ['Team', 'Palette', 'String', 'String']
+ 
++class HappyChatter(EventCommand):
++    nid = "happy_chatter"
++    nickname = "happy"
++    tag = Tags.MUSIC_SOUND
++
++    desc = \
++        """
++Plays a randomly selected happy voice clip for *GlobalUnit*, unless the player has turned dialogue voices off.
++Voice clips are sound effects named (unit nid)Happy#. Example: LynHappy1.
++        """
++
++    keywords = ['GlobalUnit']
++    optional_keywords = ['Volume']
++
++class UnhappyChatter(EventCommand):
++    nid = "unhappy_chatter"
++    nickname = "unhappy"
++    tag = Tags.MUSIC_SOUND
++
++    desc = \
++        """
++Plays a randomly selected unhappy voice clip for *GlobalUnit*, unless the player has turned dialogue voices off.
++Voice clips are sound effects named (unit nid)Unhappy#. Example: LynUnhappy1.
++        """
++
++    keywords = ['GlobalUnit']
++    optional_keywords = ['Volume']
++
++class SelectionVoice(EventCommand):
++    nid = "selection_voice"
++    tag = Tags.MUSIC_SOUND
++
++    desc = \
++        """
++Plays a randomly selected selection voice clip for *GlobalUnit*, unless the player has turned dialogue voices off.
++Voice clips are sound effects named (unit nid)Select#. Example: LynSelect1.
++        """
++
++    keywords = ['GlobalUnit']
++    optional_keywords = ['Volume']
++
++class SelectionVoiceInjured(EventCommand):
++    nid = "selection_voice_injured"
++    tag = Tags.MUSIC_SOUND
++
++    desc = \
++        """
++Plays a randomly selected injured selection voice clip for *GlobalUnit*, unless the player has turned dialogue voices off.
++Voice clips are sound effects named (unit nid)Injured#. Example: LynInjured1.
++        """
++
++    keywords = ['GlobalUnit']
++    optional_keywords = ['Volume']
++
++class DialogueVoice(EventCommand):
++    nid = "dialogue_voice"
++    tag = Tags.MUSIC_SOUND
++
++    desc = \
++        """
++Plays the *Sound* once, unless the player has turned dialogue voices off.
++        """
++
++    keywords = ['Sound']
++    optional_keywords = ['Volume']
++
+ def get_commands():
+     return EventCommand.__subclasses__()
+ 
+diff --git a/app/events/event_functions.py b/app/events/event_functions.py
+index 5fdbec41f..77eebecf2 100644
+--- a/app/events/event_functions.py
++++ b/app/events/event_functions.py
+@@ -12,6 +12,7 @@ from app.data.database.level_units import GenericUnit, UniqueUnit
+ from app.data.database.difficulty_modes import RNGOption
+ from app.data.resources.resources import RESOURCES
+ from app.data.resources.sounds import SFXPrefab, SongPrefab
++from app.engine import voices
+ from app.engine import (action, background, banner, base_surf, dialog, engine,
+                         gui, icons, image_mods, item_funcs, item_system,
+                         save, skill_system, unit_funcs)
+@@ -4227,3 +4228,20 @@ def dump_vars(self: Event, flags:Optional[set[str]]=None):
+         file_utils.startfile(app_data_fman.get_path('_vars.json'))
+     except:
+         self.logger.error("dump_vars: Could not dump vars", exc_info=1)
++
++def happy_chatter(self: Event, global_unit, volume=1.0, flags=None):
++    voices.play_from_event(self, global_unit, 'Happy', volume)
++
++def unhappy_chatter(self: Event, global_unit, volume=1.0, flags=None):
++    voices.play_from_event(self, global_unit, 'Unhappy', volume)
++
++def selection_voice(self: Event, global_unit, volume=1.0, flags=None):
++    voices.play_from_event(self, global_unit, 'Select', volume)
++
++def selection_voice_injured(self: Event, global_unit, volume=1.0, flags=None):
++    voices.play_from_event(self, global_unit, 'Injured', volume)
++
++def dialogue_voice(self: Event, sound: SFXPrefab | NID, volume: float=1.0, flags=None):
++    if voices.enabled(voices.DIALOGUE):
++        sound_nid = self._resolve_nid(sound)
++        get_sound_thread().play_sfx(sound_nid, volume=volume)
+diff --git a/app/events/event_validators.py b/app/events/event_validators.py
+index aa6b18020..c32c1f6e4 100644
+--- a/app/events/event_validators.py
++++ b/app/events/event_validators.py
+@@ -1004,7 +1004,7 @@ class HighlightType(OptionValidator):
+     valid = [r.value for r in HighlightTypeEnum]
+ 
+ class Weather(OptionValidator):
+-    valid = ["rain", "sand", "snow", "fire", "light", 
++    valid = ["rain", "blood", "sand", "snow", "fire", "light", 
+              "purple", "dark", "smoke", "night", "sunset", 
+              "event_tile", "switch_tile", "fire_pillar"]
+ 
+diff --git a/test_fe8r_editor.py b/test_fe8r_editor.py
+new file mode 100644
+index 000000000..95ad962fb
+--- /dev/null
++++ b/test_fe8r_editor.py
+@@ -0,0 +1,53 @@
++"""
++Opens the upgraded editor on the FE8R test copy in this folder, and nothing else.
++
++    .venv\\Scripts\\python.exe test_fe8r_editor.py
++
++Both editors (this one and the current one) remember "the project I had open last" in the same
++place. This launcher skips the project chooser, so the real project is never offered for
++conversion, and when the editor closes it puts that setting back, so the current editor still
++opens the real project next time.
++"""
++import os, sys
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++os.chdir(HERE)
++PROJECT = os.path.join(HERE, 'FE8R.ltproj').replace('\\', '/')
++
++import run_editor
++from PyQt5.QtWidgets import QApplication
++from PyQt5.QtCore import QLockFile, QDir, Qt
++from PyQt5.QtGui import QIcon
++
++run_editor.initialize_translations()
++run_editor.initialize_icon()
++run_editor.code_gen()
++run_editor.initialize_logger()
++run_editor.pygame.font.init()
++
++lockfile = QLockFile(QDir.tempPath() + '/lt-maker.lock')
++if not lockfile.tryLock(100):
++    print('An LT editor is already running. Close it first.')
++    sys.exit(1)
++
++os.environ["QT_AUTO_SCREEN_SCALE_FACTOR"] = "1"
++QApplication.setAttribute(Qt.AA_EnableHighDpiScaling)
++ap = QApplication(sys.argv)
++ap.setWindowIcon(QIcon('favicon.ico'))
++from app import dark_theme
++dark_theme.set(ap, dark_theme.get_theme())
++
++from app.editor.settings.main_settings_controller import MainSettingsController
++settings = MainSettingsController()
++before = settings.get_current_project()
++try:
++    from app.editor.main_editor import MainEditor
++    window = MainEditor(PROJECT)
++    window.setWindowTitle('UPGRADED ENGINE TEST COPY - ' + window.windowTitle())
++    window.show()
++    ap.exec_()
++finally:
++    if before:
++        settings.set_current_project(before)
++        settings.state.sync()
++    print('Closed. The current editor will still open:', before or '(nothing set)')

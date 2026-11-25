@@ -1,12 +1,12 @@
 [
     {
         "nid": "Pair_Up_Affinity_Thunder",
-        "name": "Affinity Strike (<icon>Thunder</>)",
-        "desc": "Gain a bonus attack, and inflicts Stun after combat. Refresh this unit if unit kills an enemy.\nRefresh only triggers once per turn.",
-        "icon_nid": "Affinity",
+        "name": "Pair Force",
+        "desc": "When paired up, the lead unit can use Pair Force.\nGain a bonus attack. Refresh this unit if unit kills an enemy, but cuts unit's stats by 90% for 1 turn.\nRefresh only triggers once per turn.\n(Kept so that old saves keep working. New units use Pair_Force.)",
+        "icon_nid": "skill_icons",
         "icon_index": [
-            0,
-            0
+            15,
+            51
         ],
         "components": [
             [
@@ -15,7 +15,7 @@
             ],
             [
                 "pairup_bonus",
-                "Pair_Up_Affinity_Thunder_Effect"
+                "Pair_Force_Effect"
             ]
         ]
     }

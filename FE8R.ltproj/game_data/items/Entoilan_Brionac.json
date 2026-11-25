@@ -1,0 +1,106 @@
+[
+    {
+        "nid": "Entoilan_Brionac",
+        "name": "Brionac",
+        "desc": "A powerful lance wielded by mighty Dragoons, formed of Dragonbone.\n<green>Skills:</>Lance Guard 3 <orange>Element:</><icon>Ice</>\n<violet>Inflicts:</><icon>Frozen</>\n<red>Effective:</><icon>Pirate</><icon>Dragon</>\n<pink>Misc:</>STR + SKL/2 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL')//2)}</>).",
+        "icon_nid": null,
+        "icon_index": [
+            0,
+            0
+        ],
+        "components": [
+            [
+                "weapon",
+                null
+            ],
+            [
+                "target_enemy",
+                null
+            ],
+            [
+                "min_range",
+                1
+            ],
+            [
+                "max_range",
+                2
+            ],
+            [
+                "damage",
+                14
+            ],
+            [
+                "hit",
+                90
+            ],
+            [
+                "crit",
+                10
+            ],
+            [
+                "weight",
+                12
+            ],
+            [
+                "weapon_type",
+                "Lance"
+            ],
+            [
+                "weapon_rank",
+                "A"
+            ],
+            [
+                "wexp",
+                1
+            ],
+            [
+                "prf_unit",
+                [
+                    "Entoilan"
+                ]
+            ],
+            [
+                "item_tags",
+                [
+                    "Ice"
+                ]
+            ],
+            [
+                "statuses_on_hit",
+                [
+                    "Frozen"
+                ]
+            ],
+            [
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Pirate",
+                        "Dragon"
+                    ],
+                    "effective_multiplier": 3,
+                    "effective_bonus_damage": 0,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ],
+            [
+                "alternate_damage_formula",
+                "STR_SKL_MID"
+            ],
+            [
+                "multi_status_on_equip",
+                [
+                    "Lance_Guard_A"
+                ]
+            ],
+            [
+                "multi_desc_skill",
+                [
+                    "Lance_Guard_A",
+                    "Frozen"
+                ]
+            ]
+        ]
+    }
+]

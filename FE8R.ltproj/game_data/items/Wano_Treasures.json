@@ -1,0 +1,115 @@
+[
+    {
+        "nid": "Wano_Treasures",
+        "name": "Wano Treasures",
+        "desc": "Ancient treasures of Wano country, forged by a legendary smith.\n<green>Skills:</>Dual Cut; Vantage<orange>Element:</><icon>Ice</><icon>Fire</><violet>Inflicts:</><icon>Frozen</><icon>Seared</><red>Effective:</><icon>Pirate</><icon>Horse</>\n<pink>Misc:</>STR + SPD (<red>{e:(unit.get_stat('STR') + unit.get_stat('SPD'))}</>), +10 SPD.",
+        "icon_nid": "{MeatOfJustice} Sword 3",
+        "icon_index": [
+            0,
+            0
+        ],
+        "components": [
+            [
+                "weapon",
+                null
+            ],
+            [
+                "target_enemy",
+                null
+            ],
+            [
+                "min_range",
+                1
+            ],
+            [
+                "max_range",
+                1
+            ],
+            [
+                "damage",
+                24
+            ],
+            [
+                "hit",
+                110
+            ],
+            [
+                "crit",
+                40
+            ],
+            [
+                "weight",
+                24
+            ],
+            [
+                "level_exp",
+                null
+            ],
+            [
+                "weapon_type",
+                "Sword"
+            ],
+            [
+                "weapon_rank",
+                "SS"
+            ],
+            [
+                "multi_status_on_equip",
+                [
+                    "Vantage_Plus_Item",
+                    "Dual_Cut"
+                ]
+            ],
+            [
+                "stat_change",
+                [
+                    [
+                        "SPD",
+                        10
+                    ]
+                ]
+            ],
+            [
+                "battle_cast_anim",
+                "Arrow"
+            ],
+            [
+                "prf_unit",
+                [
+                    "Zoro"
+                ]
+            ],
+            [
+                "statuses_on_hit",
+                [
+                    "Frozen",
+                    "Seared"
+                ]
+            ],
+            [
+                "alternate_damage_formula",
+                "STR_SPD_STRONG"
+            ],
+            [
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Pirate",
+                        "Horse"
+                    ],
+                    "effective_multiplier": 3,
+                    "effective_bonus_damage": 5,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ],
+            [
+                "item_tags",
+                [
+                    "Ice",
+                    "Fire"
+                ]
+            ]
+        ]
+    }
+]

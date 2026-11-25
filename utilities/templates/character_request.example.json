@@ -1,0 +1,128 @@
+{
+    "_readme": [
+        "Character request spec for new_character.py.  JSON by default (zero-dep);",
+        "YAML also works if PyYAML is installed.  Every field is documented in the",
+        "example below and in new_character.py's docstring.  Run:",
+        "    python new_character.py templates/character_request.example.json --dry-run",
+        "Notes: stats you omit default to 0; wexp types you omit default to unusable.",
+        "'starts_in_arsenal: true' = main line whose base weapon the unit carries at",
+        "recruitment; 'false' = a weapon unlocked on promotion (first stage at wexp>=1).",
+        "Weapon 'threshold' values are the wexp needed to evolve INTO that stage.",
+        "Art/portrait/affinity nids must already exist in the project (validator checks)."
+    ],
+
+    "character": {
+        "nid": "Frostine",
+        "name": "Frostine",
+        "desc": "A wandering lancer touched by the winter gods.",
+        "portrait_nid": "Frostine",
+        "affinity": "Ice",
+        "level": 1,
+        "variant": null,
+        "tags": ["AutoPromote"],
+        "base_class": "Frost_Lancer",
+        "category": "Dragon Gate",
+        "bases":   {"HP": 22, "STR": 8, "MAG": 2, "SKL": 7, "SPD": 8, "LCK": 5, "DEF": 7, "RES": 4, "CON": 8, "MOV": 5},
+        "growths": {"HP": 80, "STR": 45, "MAG": 15, "SKL": 45, "SPD": 50, "LCK": 40, "DEF": 30, "RES": 25, "CON": 0, "MOV": 0},
+        "stat_cap_modifiers": {},
+        "wexp": {
+            "Lance": {"usable": true, "wexp": 1, "cap": 480},
+            "Dark":  {"usable": false, "wexp": 0, "cap": 480}
+        },
+        "learned_skills": [[1, "Pair_Up_Affinity_Thunder"]],
+        "extra_starting_items": [["Vulnerary", false]]
+    },
+
+    "classes": [
+        {
+            "nid": "Frost_Lancer",
+            "name": "Frost Lancer",
+            "desc": "Lightly armored lancer. <icon>Infantry</>",
+            "tier": 1,
+            "movement_group": "Light Foot",
+            "promotes_from": null,
+            "turns_into": ["Frost_Dragoon"],
+            "tags": ["AutoPromote", "Infantry"],
+            "max_level": 20,
+            "bases":   {"HP": 18, "STR": 5, "SKL": 3, "SPD": 4, "DEF": 3, "CON": 8, "MOV": 5},
+            "growths": {"HP": 70, "STR": 35, "SKL": 40, "SPD": 32, "LCK": 35, "DEF": 15, "RES": 20},
+            "promotion":    {"HP": 2, "STR": 2, "SKL": 2, "SPD": 2, "DEF": 2, "RES": 1, "MOV": -98},
+            "growth_bonus": {"STR": 10, "SKL": 15, "SPD": 15},
+            "learned_skills": [],
+            "wexp": {"Lance": {"usable": true, "wexp": 31}},
+            "icon_nid": "Generic_Portrait_Cavalier",
+            "icon_index": [0, 0],
+            "map_sprite_nid": "Soldier",
+            "combat_anim_nid": "Soldier"
+        },
+        {
+            "nid": "Frost_Dragoon",
+            "name": "Frost Dragoon",
+            "desc": "A promoted frost lancer. <icon>Flying</>",
+            "tier": 2,
+            "movement_group": "Flying",
+            "promotes_from": "Frost_Lancer",
+            "turns_into": [],
+            "tags": ["Flying"],
+            "max_level": 20,
+            "bases":   {"HP": 26, "STR": 10, "SKL": 8, "SPD": 9, "DEF": 9, "RES": 6, "CON": 10, "MOV": 7},
+            "growths": {"HP": 85, "STR": 45, "SKL": 45, "SPD": 45, "LCK": 35, "DEF": 25, "RES": 25},
+            "wexp": {"Lance": {"usable": true, "wexp": 1}, "Dark": {"usable": true, "wexp": 1}},
+            "icon_nid": "Generic_Portrait_Cavalier",
+            "icon_index": [0, 0],
+            "map_sprite_nid": "Wyvern Knight",
+            "combat_anim_nid": "Wyvern_Knight"
+        }
+    ],
+
+    "skills": [
+        {
+            "nid": "Frostbite_Aura",
+            "name": "Frostbite Aura",
+            "desc": "Adds SKL/2 to Crit.",
+            "icon_nid": "lyn_skills",
+            "icon_index": [0, 1],
+            "components": [
+                ["class_skill", null],
+                ["dynamic_crit_accuracy", "unit.get_stat('SKL') // 2"]
+            ]
+        }
+    ],
+
+    "weapon_lines": [
+        {
+            "weapon_type": "Lance",
+            "label": "Lance Line (Dulled > Mystic > Arcane > Dragon > Tiamat)",
+            "starts_in_arsenal": true,
+            "icon_nid": "Lances Sheet",
+            "alert": "{unit}'s Lance evolved!",
+            "stages": [
+                {"nid": "Frostine_Dulled_Lance",  "name": "Dulled Lance",  "threshold": 0,   "rank": "E", "damage": 5,  "hit": 90, "weight": 8, "skills": ["Frostbite_Aura"]},
+                {"nid": "Frostine_Mystic_Lance",  "name": "Mystic Lance",  "threshold": 120, "rank": "C", "damage": 8,  "hit": 95, "weight": 8},
+                {"nid": "Frostine_Arcane_Lance",  "name": "Arcane Lance",  "threshold": 240, "rank": "A", "damage": 11, "hit": 100, "weight": 9},
+                {"nid": "Frostine_Dragon_Lance",  "name": "Dragon Lance",  "threshold": 420, "rank": "S", "damage": 14, "hit": 105, "weight": 10},
+                {"nid": "Frostine_Tiamats_Wrath", "name": "Tiamat's Wrath","threshold": 480, "rank": "SS","damage": 18, "hit": 110, "weight": 11, "crit": 10}
+            ]
+        },
+        {
+            "weapon_type": "Dark",
+            "label": "Dark Line (unlocked on promotion)",
+            "starts_in_arsenal": false,
+            "icon_nid": "Dark Magic Sheet",
+            "alert": "{unit} gained access to prf Dark magic!",
+            "stages": [
+                {"nid": "Frostine_Frostbite",       "name": "Frostbite",       "threshold": 1,   "rank": "D", "magic": true, "damage": 6,  "hit": 85, "weight": 5, "max_range": 2},
+                {"nid": "Frostine_Winter_Eclipse",  "name": "Winter Eclipse",  "threshold": 180, "rank": "B", "magic": true, "damage": 10, "hit": 90, "weight": 6, "max_range": 2},
+                {"nid": "Frostine_Corrupted_Fimbulvetr", "name": "Corrupted Fimbulvetr", "threshold": 360, "rank": "S", "magic": true, "damage": 14, "hit": 95, "weight": 7, "max_range": 2}
+            ]
+        }
+    ],
+
+    "arsenal": {
+        "nid": "Frostine_Arsenal",
+        "name": "Frostine's Arsenal",
+        "desc": "Frostine's personal weapons.\n<red>Prof:</><icon>Lance</><icon>Dark</>",
+        "icon_nid": "Lances Sheet",
+        "icon_index": [6, 0]
+    }
+}
