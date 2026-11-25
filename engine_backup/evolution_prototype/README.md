@@ -1,5 +1,7 @@
 # Weapon evolution prototype (2026-11-24)
 
+> Note (2026-11-25): screenshots, run logs, result dumps, one-off conversion and fix scripts, and file backups named in these notes were not kept in the repo. The scripts that remain are the ones that can still be run.
+
 A table-driven replacement for the hand-written `Global WeaponEvolution` event, built for four
 units: Jack, Lute, Eirika and L'Arachel. **Not installed in the real project.** It is installed
 only in the test copy at `Desktop\lt-maker-latest\FE8R.ltproj\resources\custom_components\`.

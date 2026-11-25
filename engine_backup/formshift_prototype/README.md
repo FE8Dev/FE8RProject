@@ -1,5 +1,7 @@
 # Skill-based formshift prototype (2026-11-24)
 
+> Note (2026-11-25): screenshots, run logs, result dumps, one-off conversion and fix scripts, and file backups named in these notes were not kept in the repo. The scripts that remain are the ones that can still be run.
+
 Formshift today changes the unit's class. Each dragon type therefore needs four classes per
 unit (human / monster, each as "First" and "Second"), 81 classes in all, and an 81-branch event.
 
