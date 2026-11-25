@@ -56,6 +56,9 @@ RECRUIT = {'Eirika': event('Dragons_Gate_Eirika Talk_Anna_Recruit'), 'Ephraim': 
 TRAINING = event('Global Training_DG')
 PROMOTION = event('Global GenericPostPromotion')
 EVOLUTION = event('Global WeaponEvolution')
+# Since the engine upgrade the tiers are a table in custom_components/weapon_evolution_data.py; the event is 5 lines
+_evo_table = os.path.join(proj, 'resources', 'custom_components', 'weapon_evolution_data.py')
+CHAINS = __import__('runpy').run_path(_evo_table)['CHAINS'] if os.path.exists(_evo_table) else None
 DEBUG_UNITS = {u['nid'] for u in levels.get('DEBUG_1', {}).get('units', [])}
 SPEAK_FLAGS = {'low_priority', 'hold', 'no_popup', 'fit', 'no_block', 'no_talk', 'no_sound', 'autogray'}
 
@@ -188,7 +191,16 @@ def check(nid):
     # weapon evolution
     eb = block(EVOLUTION, r"^\s*(if|elif);unit\.nid == '%s'" % re.escape(nid))
     multi = [e[0] for e in u['starting_items'] if e[0] in items and component(items[e[0]], 'multi_item') is not None]
-    if not eb:
+    if CHAINS is not None:
+        tiers = CHAINS.get(nid)
+        if not tiers:
+            if multi: r['evolution'].append('has an arsenal but no entry in the weapon evolution table')
+        else:
+            for home, item_nid in sorted({pair for t in tiers for pair in t['adds'] + t['removes']}):
+                if item_nid not in items: r['evolution'].append('names item %s, which does not exist' % item_nid)
+            for arsenal in sorted({home for t in tiers for home, _ in t['adds']}):
+                if arsenal not in multi: r['evolution'].append('adds to %s, which the unit does not start with' % arsenal)
+    elif not eb:
         if multi: r['evolution'].append('has an arsenal but no weapon evolution block')
     else:
         text = '\n'.join(eb)

@@ -1,5 +1,7 @@
 # FE8R engine changes vs. upstream Lex Talionis
 
+> Note (2026-11-25): screenshots, run logs, result dumps, one-off conversion and fix scripts, and file backups named in these notes were not kept in the repo. The scripts that remain are the ones that can still be run.
+
 Base: `rainlash/lt-maker` commit `e2a7d7f` (2025-08-03).
 Modified copy: `Desktop\lt-maker 08-04-25` (uncommitted working-tree edits).
 Size: 30 modified files (+1384 / −398 lines) and 5 new files (672 lines).
@@ -461,3 +463,18 @@ Fourth fix (2026-11-24, `test_scripts/fix_weapon_evolution_4.py`): **Davius's bl
 A table-driven replacement for the whole event is prototyped and installed in the test copy only; see `engine_backup/evolution_prototype/README.md`.
 
 A skill-based formshift (one class per dragon type instead of four) is prototyped for the Fire Dragon in the test copy only; see `engine_backup/formshift_prototype/README.md`.
+
+---
+
+# Switch-over (2026-11-25)
+
+The project in this repo is now the converted one (serialization version 1) and runs on the upgraded engine.
+`d8b02fd6` is the last commit in the old format.
+
+- **What came in**: the test copy as played, with both prototypes (table-driven weapon evolution, skill-based formshift), re-saved in chunks. The stale single-file `events.json`, `items.json`, `skills.json`, `units.json`, `classes.json`, `levels.json`, `credit.json` are gone.
+- **Chunks**: the new editor has its own "Save Data in Chunks" preference, off by default; the old editor's setting does not carry over. With it off the editor writes single files for events, items, skills, units, classes, levels, palettes and tilemaps. It is turned on on the main machine.
+- **`app.zip`** is the upgraded engine's `app` folder (upstream `8c7eb966f` plus the port). Setup steps are in `README.md`.
+- **Level-up banner**: the old engine advanced the "Level up!" banner twice a frame (once in update, once in draw), so it took 34 frames. Upstream fixed that and added GBA-style waits around it (pause, music down, music up), which made it 117 frames on the map. The port now advances it twice a frame and drops the three waits: 37 frames on the map, 39 in battle (`banner_updates_per_frame`, `banner_wait_time`, `music_down_time`, `music_up_time` in `level_up.py`).
+- **Checked after the switch** (headless, upgraded engine, this repo's project): the four new units (recruitment, weapon, training, animated combat, promotions), Pair Force, level 5 with a rank-up and the feat choice, `dialogue_check.py`, `unit_check.py` (which now reads the weapon evolution table).
+- Old dragon class files and the old branches of the formshift event are still present; nothing points at them.
+

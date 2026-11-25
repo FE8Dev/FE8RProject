@@ -73,3 +73,8 @@ Errors logged over the run: old 1,782, new 149 (unset monster name variables, lo
 - No errors logged beyond the test's own unset monster names.
 
 Still not tested: playing in a real window.
+
+
+## 2026-11-25
+
+Installed in the real project at the engine switch-over (see `ENGINE_CHANGES.md`). The notes above that say "test copy only" describe the state before that.

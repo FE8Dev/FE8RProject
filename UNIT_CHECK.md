@@ -46,7 +46,7 @@ A dash means the check passed; a number is how many problems it found.
 | Shiro | - | - | - | - | - | - | - | - | 1 | - | - | - |
 | Suu | - | - | - | - | - | 1 | - | - | - | - | - | - |
 | Tanaka | - | 1 | - | - | - | 1 | - | - | 1 | - | - | - |
-| Tareon | - | - | - | - | - | - | - | - | 1 | - | - | - |
+| Tareon | - | - | - | - | - | 1 | - | - | 1 | - | - | - |
 | Tyrande | - | - | - | - | - | 1 | - | - | - | - | - | - |
 | Vector | - | - | - | - | - | 1 | - | - | 1 | - | - | - |
 | Vespera | - | - | - | - | - | 1 | - | - | 2 | - | - | - |
@@ -107,7 +107,7 @@ A dash means the check passed; a number is how many problems it found.
 - **recruit**: no recruitment branch (Ephraim)
 - **training**: not in the "Train with who?" list
 - **promotion**: no promotion dialogue at all
-- **evolution**: has an arsenal but no weapon evolution block
+- **evolution**: has an arsenal but no entry in the weapon evolution table
 - **debug level**: not placed in DEBUG_1
 
 ### Diana
@@ -136,7 +136,7 @@ A dash means the check passed; a number is how many problems it found.
 
 - **palettes**: 1 of 2 classes have no palette: Shadow_Guard
 - **promotion**: no promotion dialogue at all
-- **evolution**: has an arsenal but no weapon evolution block
+- **evolution**: has an arsenal but no entry in the weapon evolution table
 
 ### Jack
 
@@ -188,7 +188,7 @@ A dash means the check passed; a number is how many problems it found.
 ### ProTagonist
 
 - **promotion**: no promotion dialogue at all
-- **evolution**: has an arsenal but no weapon evolution block
+- **evolution**: has an arsenal but no entry in the weapon evolution table
 
 ### Scintilla
 
@@ -210,6 +210,7 @@ A dash means the check passed; a number is how many problems it found.
 
 ### Tareon
 
+- **palettes**: 1 of 3 classes have no palette: Dark_Manakete_Marshall_Shifter
 - **promotion**: no promotion dialogue at all
 
 ### Tyrande
@@ -223,7 +224,7 @@ A dash means the check passed; a number is how many problems it found.
 
 ### Vespera
 
-- **palettes**: 1 of 13 classes have no palette: T3_Sky_Guard_Vespera
+- **palettes**: 2 of 13 classes have no palette: T3_Sky_Guard_Vespera, T3_Mage_Dragon_Vespera_Shifter
 - **promotion**: no line for: Falcoknight_Vespera
 - **promotion**: lines for classes not in the tree: Falcon_Knight_Vespera
 

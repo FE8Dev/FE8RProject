@@ -122,3 +122,8 @@ Not tested: playing in a real window.
 dragon classes. `amelia_promotion_test.py` promotes her through the real promotion choice menu,
 once per option: each time she becomes her own class in monster form, her portrait changes, and
 her promotion dialogue plays (it never did before).
+
+
+## 2026-11-25
+
+Installed in the real project at the engine switch-over (see `ENGINE_CHANGES.md`). The notes above that say "test copy only" describe the state before that.

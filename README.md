@@ -3,6 +3,23 @@
 #SAVE AS CHUNKS OR IT WILL BREAK THE REPO AND DECREASE GAME PERFORMANCE
 
 
+# Engine setup (changed 2026-11-25)
+
+The project is now in the format of the current Lex Talionis engine (serialization version 1).
+**The old engine (August 2025 build) can no longer open it. Do not open the project with the old editor:**
+it does not check the version and can damage the data.
+
+1. Install Python 3.12.
+2. Clone `https://gitlab.com/rainlash/lt-maker` and check out commit `8c7eb966f`.
+3. Replace its `app` folder with the one in `app.zip` from this repo (the engine with FE8R's changes).
+4. `pip install -r requirements_editor.txt`, then `python run_editor.py` and open `FE8R.ltproj`.
+5. In the editor's preferences turn on **Save Data in Chunks**. It is off by default in the new editor.
+
+What FE8R changes in the engine, and how it was checked, is in `ENGINE_CHANGES.md`. The same changes as a patch
+against that commit: `engine_backup/fe8r_port_on_latest_8c7eb96.patch`.
+The last commit in the old format is `d8b02fd6`.
+
+
 # Tutorial
 ## need to explain:
 ```
