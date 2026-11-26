@@ -478,3 +478,29 @@ The project in this repo is now the converted one (serialization version 1) and 
 - **Checked after the switch** (headless, upgraded engine, this repo's project): the four new units (recruitment, weapon, training, animated combat, promotions), Pair Force, level 5 with a rank-up and the feat choice, `dialogue_check.py`, `unit_check.py` (which now reads the weapon evolution table).
 - Old dragon class files and the old branches of the formshift event are still present; nothing points at them.
 
+
+---
+
+# Crash guards from player logs (2026-11-25)
+
+Two crashes seen in player logs on the old engine were still possible on the upgraded one.
+
+- **`'NoneType' object has no attribute 'get_next_state'`** (`animation_combat.py`): a combat animation whose script fires one hit command too many applied the last attack a second time after the fight had ended. `_apply_actions` now does nothing once the fight has no state left. The animation scripts themselves were not changed.
+- **`unsupported operand type(s) for *: 'NoneType' and 'float'`** (`extra_components.py`, `damage_on_miss`): an item with `damage_on_miss` but no damage of its own (`Destruction_Power`, `Seeking_Darkness`) crashed on a miss. The component now skips such items.
+
+The patch and `app.zip` include both.
+
+---
+
+# Pair-up Switch: cancel rewound the map (2026-11-25)
+
+Player report: backing out of a combat forecast sometimes reset the map as if the turnwheel had been used (units back in place, killed enemies back), and doing it again crashed with `ValueError: Move ... is not in list` (`turnwheel.py`, `hard_remove`).
+
+**Cause** (engine, pair-up code; present upstream too): cancelling from the action menu reverses the unit's remembered move and everything after it. With a pair, the engine decides whose move to reverse from each unit's `lead_unit` flag, and that flag and the remembered move were not reset for the partner. The sequence: A moves, Switch, B attacks and is refreshed (a skill that lets it move again), B moves, Switch, cancel. A still counted as the lead and still remembered its move from before the attack, so the cancel undid the attack and everything since. B was then left remembering a move that no longer existed, and the next cancel crashed.
+
+**Fix** (`general_states.py`, `turnwheel.py`):
+- When a paired unit starts a move, its partner stops being the lead and forgets its earlier move.
+- The menu's cancel refuses a remembered move that has a Wait or a phase change after it.
+- Reversing a move that is no longer in the log does nothing instead of crashing.
+
+`test_scripts/switch_cancel_repro.py` replays the sequence: without the fix the cancel revives the enemy and the next one crashes; with it neither happens. The old engine has the same bug and was not changed.

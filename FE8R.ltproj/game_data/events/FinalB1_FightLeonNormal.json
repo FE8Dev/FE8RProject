@@ -3,7 +3,7 @@
         "name": "FightLeonNormal",
         "trigger": "combat_start",
         "level_nid": "FinalB1",
-        "condition": "unit.nid == \"LeonE\" or unit2.nid == \"LeonE\"",
+        "condition": "unit.nid == \"LeonE\" or (unit2 and unit2.nid == \"LeonE\")",
         "commands": [],
         "only_once": true,
         "priority": 20,

@@ -2,11 +2,11 @@
     {
         "nid": "Karu_Life_Harvester",
         "name": "Life Harvester",
-        "desc": "Each arrow speeds the slain soul to feed the souls of the lost, with no remorse from the one loosing them.\n<green>Skills:</>Vengeance, Brave <orange>Element:</><icon>Wind</><icon>Dark</>\n<violet>Inflicts:</><icon>Shadowblight</><icon>Curse</> (-15)\n<red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>SKL + CONx1.5 (Total Power:<red>{e:(unit.get_stat('SKL') + round(unit.get_stat('CON')*1.5))}</>).",
-        "icon_nid": null,
+        "desc": "Each arrow speeds the slain soul to feed the souls of the lost, with no remorse from the one loosing them.\n<green>Skills:</><icon>Skills 8, 7</> <orange>Element:</><icon>Wind</><icon>Dark</>\n<violet>Inflicts:</><icon>Shadowblight</><icon>Curse</>(-15) <red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>SKL + CONx1.5 (Total Power:<red>{e:(unit.get_stat('SKL') + round(unit.get_stat('CON')*1.5))}</>), Brave.",
+        "icon_nid": "Bows Sheet",
         "icon_index": [
-            0,
-            0
+            6,
+            1
         ],
         "components": [
             [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -81,7 +85,7 @@
                         "Seared"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }
@@ -107,6 +111,10 @@
                     "Cursed_15",
                     "Shadow_Blight"
                 ]
+            ],
+            [
+                "ignore_line_of_sight",
+                null
             ]
         ]
     }

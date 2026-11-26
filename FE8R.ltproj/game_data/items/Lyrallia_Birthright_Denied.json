@@ -2,7 +2,7 @@
     {
         "nid": "Lyrallia_Birthright_Denied",
         "name": "Birthright Denied",
-        "desc": "A Balberith transformed through despair born of being incapable of transformation.\n<green>Skills:</><icon>APX</> <orange>Element:</><icon>Dark</>\n<violet>Inflicts:</><icon>Shadowblight</><icon>Curse</>(-25)\n<pink>Misc:</>MAG + RES (Total Power:<red>{e:(unit.get_stat('MAG') + unit.get_stat('RES'))}</>) +20 STR.",
+        "desc": "A Balberith transformed through despair born of being incapable of transformation.\n<green>Skills:</><icon>APX</> <orange>Element:</><icon>Dark</>\n<violet>Inflicts:</><icon>Shadowblight</><icon>Curse</>(-25)\n<pink>Misc:</>MAG + RES (Total Power:<red>{e:(unit.get_stat('MAG') + unit.get_stat('RES'))}</>), +20 STR.",
         "icon_nid": "Dark Tomes Sheet",
         "icon_index": [
             9,
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -102,6 +106,14 @@
                     "Shadow_Blight",
                     "Cursed_25"
                 ]
+            ],
+            [
+                "ignore_line_of_sight",
+                null
+            ],
+            [
+                "battle_cast_anim",
+                "Apocalypse"
             ]
         ]
     }

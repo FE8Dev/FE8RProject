@@ -2,11 +2,11 @@
     {
         "nid": "Steel_Katana",
         "name": "Steel Katana",
-        "desc": "A katana forged with materials stronger than iron.\n<green>Skills:</>Flash Step.\n<pink>Misc:</>STR + SPD/2 (<red>{e:(unit.get_stat('STR') + unit.get_stat('SPD')//2)}</>).",
-        "icon_nid": "{Batima} Steel Katana",
+        "desc": "A katana forged with materials stronger than iron.\n<green>Skills:</><icon>FSC</>\n<pink>Misc:</>STR + SPD/2 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SPD')//2)}</>).",
+        "icon_nid": "Swords Sheet",
         "icon_index": [
-            0,
-            0
+            4,
+            4
         ],
         "components": [
             [
@@ -69,6 +69,12 @@
                 "prf_unit",
                 [
                     "Zoro"
+                ]
+            ],
+            [
+                "multi_desc_skill",
+                [
+                    "Flash_Step_C"
                 ]
             ]
         ]

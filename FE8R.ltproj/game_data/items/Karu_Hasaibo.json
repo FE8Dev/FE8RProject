@@ -2,11 +2,11 @@
     {
         "nid": "Karu_Hasaibo",
         "name": "Hasaib\u014d",
-        "desc": "A crushing club wielded to break through even the heaviest armour.\n<green>Skills:</>Heavy, War Blow <orange>Element:</><icon>Earth</>\n<violet>Inflicts:</>Rock Punctures\n<red>Effective:</><icon>Frozen</><icon>Armor</>\n<pink>Misc:</>STR + DEF/2 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('DEF')//2)}</>).",
-        "icon_nid": null,
+        "desc": "A crushing club wielded to break through even the heaviest armour.\n<green>Skills:</><icon>War Blow</> <orange>Element:</><icon>Earth</>\n<violet>Inflicts:</><icon>Rock</> <red>Effective:</><icon>Frozen</><icon>Armor</>\n<pink>Misc:</><icon>Heavy</> STR + DEF/2 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('DEF')//2)}</>).",
+        "icon_nid": "Axes Sheet",
         "icon_index": [
             0,
-            0
+            5
         ],
         "components": [
             [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -79,7 +83,7 @@
                         "Armor"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }

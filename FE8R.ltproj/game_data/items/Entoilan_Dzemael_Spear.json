@@ -2,10 +2,10 @@
     {
         "nid": "Entoilan_Dzemael_Spear",
         "name": "Dzemael Spear",
-        "desc": "A three-pointed spear once carried by Knights of a Great House.\n<green>Skills:</>Lance Guard 2 <orange>Element:</><icon>Ice</>\n<violet>Inflicts:</><icon>Frozen</>\n<red>Effective:</><icon>Pirate</>\n<pink>Misc:</>STR + SKL/3 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL')//3)}</>).",
-        "icon_nid": null,
+        "desc": "A three-pointed spear once carried by Knights of a Great House.\n<green>Skills:</><icon>LGC</> <orange>Element:</><icon>Ice</>\n<violet>Inflicts:</><icon>Frozen</> <red>Effective:</><icon>Pirate</>\n<pink>Misc:</>STR + SKL/3 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL')//3)}</>).",
+        "icon_nid": "Lances Sheet",
         "icon_index": [
-            0,
+            1,
             0
         ],
         "components": [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -78,7 +82,7 @@
                         "Pirate"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }

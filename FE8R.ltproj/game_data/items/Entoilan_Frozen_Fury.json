@@ -2,11 +2,11 @@
     {
         "nid": "Entoilan_Frozen_Fury",
         "name": "Frozen Fury",
-        "desc": "A dragon's ire made physical, shattering body and soul alike.\n<green>Skills:</>Multi-Target 3, CD:4 <orange>Element:</><icon>Ice</>\n<violet>Inflicts:</><icon>Frozen</>\n<red>Effective:</><icon>Pirate</>\n<pink>Misc:</>MAG (Total Power:<red>{e:(unit.get_stat('MAG'))}</>) Splash 4.",
-        "icon_nid": null,
+        "desc": "A dragon's ire made physical, shattering body and soul alike. <green>CD:4</>\n<orange>Element:</><icon>Ice</>\n<violet>Inflicts:</><icon>Frozen</>(AOE:1) <red>Effective:</><icon>Pirate</>\n<pink>Misc:</><icon>Target</> (<blue>3</>) MAG (Total Power:<red>{e:(unit.get_stat('MAG'))}</>).",
+        "icon_nid": "Anima Tomes Sheet.",
         "icon_index": [
             0,
-            0
+            4
         ],
         "components": [
             [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -82,7 +86,7 @@
                         "Pirate"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }
@@ -105,6 +109,14 @@
                     "Frozen",
                     "Frozen_AOE_Splash"
                 ]
+            ],
+            [
+                "ignore_line_of_sight",
+                null
+            ],
+            [
+                "battle_cast_anim",
+                "Glacies"
             ]
         ]
     }

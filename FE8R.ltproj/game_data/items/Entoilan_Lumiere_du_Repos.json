@@ -2,10 +2,10 @@
     {
         "nid": "Entoilan_Lumiere_du_Repos",
         "name": "Lumiere du Repos",
-        "desc": "A holy spell taught only to the Faithful in Ishgard.\n<green>Skills:</>HP Absorb (Half) <orange>Element:</><icon>Light</>\n<red>Effective:</><icon>Shadowblight</>\n<pink>Misc:</>MAG (Total Power:<red>{e:(unit.get_stat('MAG'))}</>).",
-        "icon_nid": null,
+        "desc": "A holy spell taught only to the Faithful in Ishgard.\n<orange>Element:</><icon>Light</>\n<red>Effective:</><icon>Shadowblight</>\n<pink>Misc:</>MAG (Total Power:<red>{e:(unit.get_stat('MAG'))}</>), HP Absorb (50%).",
+        "icon_nid": "Light Tomes Sheet",
         "icon_index": [
-            0,
+            5,
             0
         ],
         "components": [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -70,7 +74,7 @@
                         "Shadow"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }
@@ -78,6 +82,20 @@
             [
                 "lifelink",
                 0.5
+            ],
+            [
+                "ignore_line_of_sight",
+                null
+            ],
+            [
+                "battle_cast_anim",
+                "Divine"
+            ],
+            [
+                "item_tags",
+                [
+                    "Light"
+                ]
             ]
         ]
     }

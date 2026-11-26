@@ -2,11 +2,11 @@
     {
         "nid": "Karu_Yamahira_Bo",
         "name": "Yamahira-ka b\u014d",
-        "desc": "A legendary club, once used to smash a path through mountains to permit an escape.\n<green>Skills:</>Heavy, War Blow, enemy cannot double <orange>Element:</><icon>Earth</>\n<violet>Inflicts:</>Rock Punctures\n<red>Effective:</><icon>Frozen</><icon>Armor</>\n<pink>Misc:</>STR + DEF (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('DEF'))}</>).",
-        "icon_nid": null,
+        "desc": "A legendary club, once used to smash a path through mountains to permit an escape.\n<green>Skills:</><icon>War Blow</> <orange>Element:</><icon>Earth</>\n<violet>Inflicts:</><icon>Rock</> <red>Effective:</><icon>Frozen</><icon>Armor</>\n<pink>Misc:</><icon>Heavy</> STR + DEF (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('DEF'))}</>).",
+        "icon_nid": "Axes Sheet",
         "icon_index": [
-            0,
-            0
+            1,
+            5
         ],
         "components": [
             [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -79,7 +83,7 @@
                         "Armor"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }

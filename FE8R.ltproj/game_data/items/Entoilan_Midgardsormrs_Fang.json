@@ -2,10 +2,10 @@
     {
         "nid": "Entoilan_Midgardsormrs_Fang",
         "name": "Midgardsormr's Fang",
-        "desc": "A lance made from the aether-rich scales and teeth of the First Sire of Dragons.\n<green>Skills:</>Lance Guard 5 <orange>Element:</><icon>Ice</>\n<violet>Inflicts:</><icon>Frozen</>\n<red>Effective:</><icon>Pirate</><icon>Dragon</>\n<pink>Misc:</>STR + SKL (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL'))}</>).",
-        "icon_nid": null,
+        "desc": "A lance made from the aether-rich scales and teeth of the First Sire of Dragons.\n<green>Skills:</><icon>LGX</> <orange>Element:</><icon>Ice</>\n<violet>Inflicts:</><icon>Frozen</> <red>Effective:</><icon>Pirate</><icon>Dragon</>\n<pink>Misc:</>STR + SKL (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL'))}</>).",
+        "icon_nid": "Lances Sheet",
         "icon_index": [
-            0,
+            8,
             0
         ],
         "components": [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -79,7 +83,7 @@
                         "Dragon"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }
@@ -100,6 +104,14 @@
                     "Lance_Guard_X",
                     "Frozen"
                 ]
+            ],
+            [
+                "ignore_line_of_sight",
+                null
+            ],
+            [
+                "battle_cast_anim",
+                "Javelin"
             ]
         ]
     }

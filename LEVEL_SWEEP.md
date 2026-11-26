@@ -105,7 +105,6 @@ Each names something the project does not have, or a mistake that does not depen
 | expression or variable problem | invalid syntax (<string>, line 1): Could not evaluate {game.check_alive('Neimi') and and game.check_alive('Colm') and game.game_vars['ColmAndNeimi'] = | 4 | EpilogueA, EpilogueB | EpilogueA Intro, EpilogueB Intro |
 | expression or variable problem | unterminated string literal (detected at line 1) (<string>, line 1): Could not evaluate {game.check_alive('Saleh') and game.check_alive('Ewan") and ga | 4 | EpilogueA, EpilogueB | EpilogueA Intro, EpilogueB Intro |
 | expression or variable problem | unterminated string literal (detected at line 1) (<string>, line 1): Could not evaluate {game.check_alive('Myrrh') and game.check_alive('Saleh") and g | 4 | EpilogueA, EpilogueB | EpilogueA Intro, EpilogueB Intro |
-| expression or variable problem | EvalAvailable: Couldn't evaluate u("Genji").wexp['Sword'] >= 240 and u("Genji").wexp['Sword'] < 360 conditional | 1 | DEBUG_1 | (outside an event) |
 | follow-on from the error before it | remove_item: Either unit or item was invalid, see above | 103 | LRF1A, LRF4A, LRF5A, LRF6A, LRF7A, LRF8A, LRF9A, LRF2B (+6 more) | LRF1A RuinsRandomizer, LRF4A RuinsRandomizer |
 | item or skill not found | Couldn't find item with id Flux | 2 | LRF5A | LRF5A RuinsRandomizer |
 | item or skill not found | Couldn't find item with id Iron_Bow | 2 | LRF5A | LRF5A RuinsRandomizer |

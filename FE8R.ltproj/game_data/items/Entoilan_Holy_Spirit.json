@@ -2,8 +2,8 @@
     {
         "nid": "Entoilan_Holy_Spirit",
         "name": "Holy Spirit",
-        "desc": "A simple Light spell taught to knights under oath to keep the offence at range.\n<green>Skills:</>HP Absorb (Half) <orange>Element:</><icon>Light</>\n<red>Effective:</><icon>Shadowblight</>\n<pink>Misc:</>MAG (Total Power:<red>{e:(unit.get_stat('MAG'))}</>).",
-        "icon_nid": null,
+        "desc": "A simple Light spell taught to knights under oath to keep the offence at range.\n<orange>Element:</><icon>Light</>\n<red>Effective:</><icon>Shadowblight</>\n<pink>Misc:</>MAG (Total Power:<red>{e:(unit.get_stat('MAG'))}</>), HP Absorb (50%).",
+        "icon_nid": "Light Tomes Sheet",
         "icon_index": [
             0,
             0
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -70,7 +74,7 @@
                         "Shadow"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }
@@ -78,6 +82,20 @@
             [
                 "lifelink",
                 0.5
+            ],
+            [
+                "ignore_line_of_sight",
+                null
+            ],
+            [
+                "battle_cast_anim",
+                "Shine"
+            ],
+            [
+                "item_tags",
+                [
+                    "Light"
+                ]
             ]
         ]
     }

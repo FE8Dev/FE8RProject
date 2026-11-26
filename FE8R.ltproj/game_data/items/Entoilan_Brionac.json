@@ -2,19 +2,27 @@
     {
         "nid": "Entoilan_Brionac",
         "name": "Brionac",
-        "desc": "A powerful lance wielded by mighty Dragoons, formed of Dragonbone.\n<green>Skills:</>Lance Guard 3 <orange>Element:</><icon>Ice</>\n<violet>Inflicts:</><icon>Frozen</>\n<red>Effective:</><icon>Pirate</><icon>Dragon</>\n<pink>Misc:</>STR + SKL/2 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL')//2)}</>).",
-        "icon_nid": null,
+        "desc": "A powerful lance wielded by mighty Dragoons, formed of Dragonbone.\n<green>Skills:</><icon>LGA</> <orange>Element:</><icon>Ice</>\n<violet>Inflicts:</><icon>Frozen</> <red>Effective:</><icon>Pirate</><icon>Dragon</>\n<pink>Misc:</>STR + SKL/2 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL')//2)}</>).",
+        "icon_nid": "Lances Sheet",
         "icon_index": [
-            0,
-            0
+            6,
+            1
         ],
         "components": [
+            [
+                "ignore_line_of_sight",
+                null
+            ],
             [
                 "weapon",
                 null
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -79,7 +87,7 @@
                         "Dragon"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }
@@ -100,6 +108,10 @@
                     "Lance_Guard_A",
                     "Frozen"
                 ]
+            ],
+            [
+                "battle_cast_anim",
+                "Javelin"
             ]
         ]
     }

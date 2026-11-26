@@ -2,7 +2,7 @@
     {
         "nid": "Pavise_Proc_Item",
         "name": "Pavise",
-        "desc": "SKL% Chance to halve damage received from Swords, Lances, Axes, or Bows to 0.",
+        "desc": "SKL% Chance to halve damage received from Swords, Lances, Axes, or Bows.",
         "icon_nid": "Skills",
         "icon_index": [
             10,
@@ -19,7 +19,7 @@
             ],
             [
                 "combat_condition",
-                "item_system.weapon_type(target, target.get_weapon()) in ('Sword', 'Axe', 'Lance', 'Bow')"
+                "target.get_weapon() and item_system.weapon_type(target, target.get_weapon()) in ('Sword', 'Axe', 'Lance', 'Bow')"
             ]
         ]
     }

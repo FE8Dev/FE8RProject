@@ -2,10 +2,10 @@
     {
         "nid": "Karu_Ninefold_Stiletto",
         "name": "Ninefold Stiletto",
-        "desc": "A knife imbued with a master's foxfire.\n<green>Skills:</>Quick Knife, Crit Dmg +40, Brave <orange>Element:</><icon>Fire</>\n<violet>Inflicts:</><icon>Seared</> Bleeding\n<red>Effective:</><icon>Horse</>\n<pink>Misc:</>SPD + SKL (Total Power:<red>{e:(unit.get_stat('SPD') + unit.get_stat('SKL'))}</>).",
-        "icon_nid": null,
+        "desc": "A knife imbued with a master's foxfire.\n<green>Skills:</><icon>skill_icons 6, 29</> <orange>Element:</><icon>Fire</>\n<violet>Inflicts:</><icon>Seared</><icon>Bleed</> <red>Effective:</><icon>Horse</>\n<pink>Misc:</><icon>skill_icons 5, 13</> SPD + SKL (Total Power:<red>{e:(unit.get_stat('SPD') + unit.get_stat('SKL'))}</>), Brave.",
+        "icon_nid": "Swords Sheet",
         "icon_index": [
-            0,
+            5,
             0
         ],
         "components": [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -79,7 +83,7 @@
                         "Horse"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }
@@ -106,6 +110,14 @@
                     "Seared",
                     "Bleeding"
                 ]
+            ],
+            [
+                "ignore_line_of_sight",
+                null
+            ],
+            [
+                "battle_cast_anim",
+                "Arrow"
             ]
         ]
     }

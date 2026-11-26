@@ -2,10 +2,10 @@
     {
         "nid": "Karu_Honoured_Katana",
         "name": "Honoured Katana",
-        "desc": "A Samurai's blade that has tasted battle anew.\n<green>Skills:</><icon>FSC</> +2 SPD, -1 DEF/RES <orange>Element:</><icon>Wind</>\n<red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>STR + SKL/2 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL')//2)}</>).",
-        "icon_nid": null,
+        "desc": "A Samurai's blade that has tasted battle anew.\n<green>Skills:</><icon>FSC</> <orange>Element:</><icon>Wind</>\n<red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>STR + SKL/2 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL')//2)}</>), +2 SPD, -1 DEF/RES.",
+        "icon_nid": "Swords Sheet",
         "icon_index": [
-            0,
+            2,
             0
         ],
         "components": [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -73,7 +77,7 @@
                         "Seared"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }

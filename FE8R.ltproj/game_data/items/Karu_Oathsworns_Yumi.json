@@ -2,11 +2,11 @@
     {
         "nid": "Karu_Oathsworns_Yumi",
         "name": "Oathsworn's Yumi",
-        "desc": "A bow used by those sworn to protection.\n<green>Skills:</>Bow/Light Range Penalty <orange>Element:</><icon>Wind</>\n<red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>Uses SKL (Total Power:<red>{e:(unit.get_stat('SKL'))}</>).",
-        "icon_nid": null,
+        "desc": "A bow used by those sworn to protection.\n<orange>Element:</><icon>Wind</>\n<red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>Uses SKL (Total Power:<red>{e:(unit.get_stat('SKL'))}</>).",
+        "icon_nid": "Bows Sheet",
         "icon_index": [
             0,
-            0
+            1
         ],
         "components": [
             [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -73,7 +77,7 @@
                         "Seared"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }
@@ -93,6 +97,10 @@
                 [
                     "Bow_and_Light_Range_Penalty"
                 ]
+            ],
+            [
+                "ignore_line_of_sight",
+                null
             ]
         ]
     }

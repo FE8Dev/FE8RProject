@@ -2,11 +2,11 @@
     {
         "nid": "Entoilan_Akh_Morn",
         "name": "Akh Morn",
-        "desc": "The signature wrath of dragons descended from the First Sire.\n<green>Skills:</><icon>APSS</> Heavy <orange>Element:</><icon>Dark</><icon>Fire</>\n<violet>Inflicts:</><icon>Shadowblight</><icon>Curse</><icon>Seared</> (-15)\n<red>Effective:</><icon>Dragon</><icon>Infantry</><icon>Horse</>\n<pink>Misc:</>MAG (Total Power:<red>{e:(unit.get_stat('MAG'))}</>).",
-        "icon_nid": null,
+        "desc": "The signature wrath of dragons descended from the First Sire.\n<green>Skills:</><icon>APSS</> <orange>Element:</><icon>Dark</><icon>Fire</>\n<violet>Inflicts:</><icon>Shadowblight</><icon>Curse</>(-15)<icon>Seared</> <red>Effective:</><icon>Dragon</><icon>Infantry</><icon>Horse</>\n<pink>Misc:</><icon>Heavy</> MAG (Total Power:<red>{e:(unit.get_stat('MAG'))}</>).",
+        "icon_nid": "Dark Tomes Sheet",
         "icon_index": [
-            0,
-            0
+            5,
+            1
         ],
         "components": [
             [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -87,7 +91,7 @@
                         "Horse"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }
@@ -108,6 +112,14 @@
                     "Shadow_Blight",
                     "Seared"
                 ]
+            ],
+            [
+                "ignore_line_of_sight",
+                null
+            ],
+            [
+                "battle_cast_anim",
+                "Fenrir_Bolg"
             ]
         ]
     }

@@ -2,8 +2,8 @@
     {
         "nid": "Karu_Deathsworn_Yumi",
         "name": "Deathsworn Yumi",
-        "desc": "A bow used to avenge a lost master.\n<orange>Element:</><icon>Wind</><icon>Dark</>\n<violet>Inflicts:</><icon>Shadowblight</><icon>Curse</> (-8)\n<red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>SKL + CONx1.5 (Total Power:<red>{e:(unit.get_stat('SKL') + round(unit.get_stat('CON')*1.5))}</>).",
-        "icon_nid": null,
+        "desc": "A bow used to avenge a lost master.\n<orange>Element:</><icon>Wind</><icon>Dark</>\n<violet>Inflicts:</><icon>Shadowblight</><icon>Curse</>(-8) <red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>SKL + CONx1.5 (Total Power:<red>{e:(unit.get_stat('SKL') + round(unit.get_stat('CON')*1.5))}</>).",
+        "icon_nid": "Bows Sheet",
         "icon_index": [
             0,
             0
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -81,7 +85,7 @@
                         "Seared"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }
@@ -96,6 +100,10 @@
                     "Cursed_8",
                     "Shadow_Blight"
                 ]
+            ],
+            [
+                "ignore_line_of_sight",
+                null
             ]
         ]
     }

@@ -2,11 +2,11 @@
     {
         "nid": "Karu_Eternal_Commitment",
         "name": "Eternal Commitment",
-        "desc": "Kaloyasu's life was tied to the souls of those he served. They did not give him leave to die, and thus he lives on.\n<green>Skills:</><icon>FSX</> +4 SPD, +2 STR, Brave <orange>Element:</><icon>Fire</><icon>Wind</>\n<violet>Inflicts:</><icon>Seared</>\n<red>Effective:</><icon>Horse</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>STR + SKL (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL'))}</>).",
-        "icon_nid": null,
+        "desc": "Kaloyasu's life was tied to the souls of those he served. They did not give him leave to die, and thus he lives on.\n<green>Skills:</><icon>FSX</> <orange>Element:</><icon>Fire</><icon>Wind</>\n<violet>Inflicts:</><icon>Seared</> <red>Effective:</><icon>Horse</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>STR + SKL (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL'))}</>), +4 SPD, +2 STR, Brave.",
+        "icon_nid": "Swords Sheet",
         "icon_index": [
-            0,
-            0
+            9,
+            5
         ],
         "components": [
             [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -81,7 +85,7 @@
                         "Seared"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }

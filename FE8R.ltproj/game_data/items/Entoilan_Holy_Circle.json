@@ -2,11 +2,11 @@
     {
         "nid": "Entoilan_Holy_Circle",
         "name": "Holy Circle",
-        "desc": "An Advanced Light Spell taught to knights under oath for use when surrounded.\n<green>Skills:</>HP Absorb (Half) <orange>Element:</><icon>Light</>\n<red>Effective:</><icon>Shadowblight</>\n<pink>Misc:</>MAG (Total Power:<red>{e:(unit.get_stat('MAG'))}</>).",
-        "icon_nid": null,
+        "desc": "An Advanced Light Spell taught to knights under oath for use when surrounded.\n<orange>Element:</><icon>Light</>\n<red>Effective:</><icon>Shadowblight</>\n<pink>Misc:</>MAG (Total Power:<red>{e:(unit.get_stat('MAG'))}</>), HP Absorb (50%).",
+        "icon_nid": "Light Tomes Sheet",
         "icon_index": [
-            0,
-            0
+            6,
+            1
         ],
         "components": [
             [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -47,7 +51,7 @@
             ],
             [
                 "weapon_rank",
-                "A"
+                "S"
             ],
             [
                 "wexp",
@@ -70,7 +74,7 @@
                         "Shadow"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }
@@ -78,6 +82,16 @@
             [
                 "lifelink",
                 0.5
+            ],
+            [
+                "battle_cast_anim",
+                "Smite"
+            ],
+            [
+                "item_tags",
+                [
+                    "Light"
+                ]
             ]
         ]
     }

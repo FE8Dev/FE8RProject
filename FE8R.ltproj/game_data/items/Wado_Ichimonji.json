@@ -2,11 +2,11 @@
     {
         "nid": "Wado_Ichimonji",
         "name": "Wado Ichimonji",
-        "desc": "A cursed katana with a wish to kill and to grow.\n<green>Skills:</>Flash Step; Vantage\n<pink>Misc:</>STR + SPD (<red>{e:(unit.get_stat('STR') + unit.get_stat('SPD'))}</>).",
-        "icon_nid": "{FuriousHaunter} Ganglari",
+        "desc": "A cursed katana with a wish to kill and to grow.\n<green>Skills:</><icon>FSA</><icon>VantageP</>\n<pink>Misc:</>STR + SPD (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SPD'))}</>).",
+        "icon_nid": "Swords Sheet",
         "icon_index": [
-            0,
-            0
+            4,
+            3
         ],
         "components": [
             [
@@ -72,6 +72,13 @@
                 "prf_unit",
                 [
                     "Zoro"
+                ]
+            ],
+            [
+                "multi_desc_skill",
+                [
+                    "Vantage_Plus_Item",
+                    "Flash_Step_A"
                 ]
             ]
         ]

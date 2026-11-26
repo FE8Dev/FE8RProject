@@ -56,7 +56,7 @@ index 40a8a17d4..6d99d65e4 100644
          elif command.nid == 'start_hit':
              if self.partner_anim:  # Also offset partner, since they got hit
 diff --git a/app/engine/combat/animation_combat.py b/app/engine/combat/animation_combat.py
-index 7959d965e..26d1c8427 100644
+index 7959d965e..4d78d5506 100644
 --- a/app/engine/combat/animation_combat.py
 +++ b/app/engine/combat/animation_combat.py
 @@ -11,7 +11,7 @@ from app.constants import (TILEHEIGHT, TILEWIDTH, TILEX, TILEY, WINHEIGHT,
@@ -100,6 +100,17 @@ index 7959d965e..26d1c8427 100644
          self._handle_playback()
  
          hp_brushes = ('damage_hit', 'damage_crit', 'heal_hit')
+@@ -804,6 +820,10 @@ class AnimationCombat(BaseCombat, MockCombat):
+         """
+         Actually commit the actions that we had stored!
+         """
++        # FE8R: an animation script with one hit command too many would apply the last
++        # attack again after the fight is over and crash
++        if not self.state_machine.get_state():
++            return
+         for act in self.actions:
+             action.do(act)
+         # Now nothing else should be using the current state, so we can move the state
 diff --git a/app/engine/combat/playback.py b/app/engine/combat/playback.py
 index 211b468e1..860963326 100644
 --- a/app/engine/combat/playback.py
@@ -251,10 +262,37 @@ index e0490ab25..173b33e03 100644
                          ('key_SELECT', 'K_x'),
                          ('key_BACK', 'K_z'),
 diff --git a/app/engine/general_states.py b/app/engine/general_states.py
-index 575868866..3e43edf6c 100644
+index 575868866..90e82f81f 100644
 --- a/app/engine/general_states.py
 +++ b/app/engine/general_states.py
-@@ -1650,8 +1650,9 @@ class ItemDiscardState(MapState):
+@@ -737,6 +737,11 @@ class MoveState(MapState):
+         # To keep track of for switching
+         if cur_unit.traveler:
+             cur_unit.lead_unit = True
++            # FE8R: the partner is not the lead, and a move it remembers from before is over
++            partner = game.get_unit(cur_unit.traveler)
++            if partner:
++                partner.lead_unit = False
++                partner.current_move = None
+ 
+         self.move_selection = game.path_system.get_move_selection(cur_unit)
+         # The cursor clamps to the same selection this state judges a SELECT against
+@@ -1142,8 +1147,12 @@ class MenuState(MapState):
+                         self.cur_unit = u
+                         game.cursor.cur_unit = u
+                     if self.cur_unit.current_move:
+-                        logging.info("Reversing " + self.cur_unit.nid + "'s move")
+-                        game.action_log.reverse_move_to_action_group_start(self.cur_unit.current_move)
++                        # FE8R: never rewind to a move from an earlier action
++                        if game.action_log.can_cancel_move(self.cur_unit.current_move):
++                            logging.info("Reversing " + self.cur_unit.nid + "'s move")
++                            game.action_log.reverse_move_to_action_group_start(self.cur_unit.current_move)
++                        else:
++                            logging.warning("Not reversing a stale move of %s", self.cur_unit.nid)
+                         self.cur_unit.current_move = None
+                     game.state.change('move')
+                     game.cursor.construct_arrows(game.cursor.path[::-1])
+@@ -1650,8 +1659,9 @@ class ItemDiscardState(MapState):
  
      def start(self):
          game.cursor.hide()
@@ -266,7 +304,7 @@ index 575868866..3e43edf6c 100644
          self.force_give = game.memory['item_discard_force_give']
  
          if game.game_vars.get('_convoy') and DB.constants.value("long_range_storage"):
-@@ -1741,7 +1742,7 @@ class ItemDiscardState(MapState):
+@@ -1741,7 +1751,7 @@ class ItemDiscardState(MapState):
              get_sound_thread().play_sfx('Error')
  
          elif event == 'SELECT':
@@ -275,7 +313,7 @@ index 575868866..3e43edf6c 100644
                  get_sound_thread().play_sfx('Error')
              else:
                  get_sound_thread().play_sfx('Select 1')
-@@ -2772,11 +2773,18 @@ class AlertState(State):
+@@ -2772,11 +2782,18 @@ class AlertState(State):
              game.cursor.hide()
  
      def back(self):
@@ -295,7 +333,7 @@ index 575868866..3e43edf6c 100644
          alert = None
          if game.alerts:
              alert = game.alerts[-1]
-@@ -2930,6 +2938,9 @@ class ShopState(State):
+@@ -2930,6 +2947,9 @@ class ShopState(State):
          'shop_preview': "Here's what I've got for sale.",
      }
  
@@ -305,7 +343,7 @@ index 575868866..3e43edf6c 100644
      def start(self):
          self.fluid = FluidScroll()
  
-@@ -2987,37 +2998,28 @@ class ShopState(State):
+@@ -2987,37 +3007,28 @@ class ShopState(State):
  
          items = game.memory['shop_items']
          self.stock = game.memory.get('shop_stock', None)
@@ -355,7 +393,7 @@ index 575868866..3e43edf6c 100644
          self.confirm_menu.set_highlight(False)
          self.menu = None  # For input
  
-@@ -3050,7 +3052,7 @@ class ShopState(State):
+@@ -3050,7 +3061,7 @@ class ShopState(State):
          d.transition_speed = dialog.Dialog.transition_speed / 2
          d.pause_before_wait_time = dialog.Dialog.pause_before_wait_time / 2
          d.pause_time = dialog.Dialog.pause_time / 2
@@ -364,7 +402,7 @@ index 575868866..3e43edf6c 100644
          d.text_width = WINWIDTH - 80
          d.width = d.text_width + 16
          d.font = FONT['convo-white']
-@@ -3064,6 +3066,7 @@ class ShopState(State):
+@@ -3064,6 +3075,7 @@ class ShopState(State):
      def to_list(self, state, msg):
          self.state = state
          self.menu = self.buy_menu if state == 'buy' else self.sell_menu
@@ -372,7 +410,7 @@ index 575868866..3e43edf6c 100644
          self.menu.set_takes_input(True)
          self.current_msg = self.get_dialog(msg)
  
-@@ -3114,7 +3117,12 @@ class ShopState(State):
+@@ -3114,7 +3126,12 @@ class ShopState(State):
          items_left = item_funcs.get_all_tradeable_items(self.unit)
          if items_left:
              # As on the GBA, the hand stays on the items, not on an empty row below them
@@ -386,7 +424,7 @@ index 575868866..3e43edf6c 100644
              self.to_list('sell', self.sell_again_message)
          else:
              # As on the GBA, nothing left to sell goes back to Buy or Sell
-@@ -3126,7 +3134,32 @@ class ShopState(State):
+@@ -3126,7 +3143,32 @@ class ShopState(State):
  
          if self.menu:
              self.menu.handle_mouse()
@@ -420,7 +458,7 @@ index 575868866..3e43edf6c 100644
                  if self.menu.move_down(first_push):
                      get_sound_thread().play_sfx('Select 6')
              elif 'UP' in directions or 'LEFT' in directions:
-@@ -3144,7 +3177,7 @@ class ShopState(State):
+@@ -3144,7 +3186,7 @@ class ShopState(State):
                  if self.current_msg.is_done_or_wait():
                      if self.preview:
                          self.state = 'preview'
@@ -429,7 +467,7 @@ index 575868866..3e43edf6c 100644
                          self.buy_menu.set_takes_input(True)
                      else:
                          self.state = 'choice'
-@@ -3319,32 +3352,39 @@ class ShopState(State):
+@@ -3319,32 +3361,39 @@ class ShopState(State):
  
          return surf
  
@@ -1027,6 +1065,19 @@ index d02055670..938e59c99 100644
  
      def create_support_surf(self):
          surf = engine.create_surface((WINWIDTH - 96, WINHEIGHT), transparent=True)
+diff --git a/app/engine/item_components/extra_components.py b/app/engine/item_components/extra_components.py
+index 174250f2d..f136d5ed7 100644
+--- a/app/engine/item_components/extra_components.py
++++ b/app/engine/item_components/extra_components.py
+@@ -140,6 +140,8 @@ class DamageOnMiss(ItemComponent):
+ 
+     def on_miss(self, actions, playback, unit, item, target, item2, target_pos, mode, attack_info):
+         damage = combat_calcs.compute_damage(unit, target, item, target.get_weapon(), mode, attack_info)
++        if damage is None:  # FE8R: the item has no damage of its own
++            return
+         damage = int(damage * self.value)
+ 
+         true_damage = min(damage, target.get_hp())
 diff --git a/app/engine/level_up.py b/app/engine/level_up.py
 index 98c1b292c..4b90aa630 100644
 --- a/app/engine/level_up.py
@@ -2011,6 +2062,39 @@ index 243a0c9fa..cbc605f8b 100644
          if self.cur_unit.get_hp() <= 0:
              # Handle death
              if self.is_traveler(self.cur_unit):
+diff --git a/app/engine/turnwheel.py b/app/engine/turnwheel.py
+index b20cd7565..72160eec4 100644
+--- a/app/engine/turnwheel.py
++++ b/app/engine/turnwheel.py
+@@ -66,6 +66,10 @@ class ActionLog():
+         (except Equip action)
+         """
+         logging.debug("Hard Remove Action %d: %s", self.action_index, action)
++        # FE8R: a move that is no longer in the log has nothing left to undo
++        if action not in self.actions:
++            logging.warning("Hard Remove: action is not in the log, nothing reversed: %s", action)
++            return
+         idx = self.actions.index(action)
+         for act in reversed(self.actions[idx:]):
+             if act.persist_through_menu_cancel:
+@@ -76,6 +80,17 @@ class ActionLog():
+                 self.action_index -= 1
+         logging.debug("New Action Index: %d", self.action_index)
+ 
++    def can_cancel_move(self, action) -> bool:
++        """
++        FE8R: whether a unit's remembered move is still the one being made. A move with a
++        Wait or a phase change after it belongs to an earlier action; reversing it would
++        rewind everything since (pair-up Switch could leave such a move on the partner)
++        """
++        if action not in self.actions:
++            return False
++        idx = self.actions.index(action)
++        return not any(act.__class__.__name__ in ('Wait', 'MarkPhase') for act in self.actions[idx + 1:])
++
+     def reverse_move_to_action_group_start(self, action: Action.Move):
+         self.hard_remove(action)
+         # When the player reverses their Move action by pressing B in the Menu State
 diff --git a/app/engine/ui_view.py b/app/engine/ui_view.py
 index 6f1792b6a..71abef970 100644
 --- a/app/engine/ui_view.py

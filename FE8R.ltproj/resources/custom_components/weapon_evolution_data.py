@@ -1089,7 +1089,7 @@ CHAINS = {
         # Axe
         tier({'Axe': 1}, ['Training_Axe'], alert='Jack gained access to PRF Axes!'),
         tier({'Axe': 180}, ['Heated_Axe'], removes=['Training_Axe'], alert='Jack axe evolved!'),
-        tier({'Axe': 360}, ['Burning_Axe'], removes=['Heated_Axe'], alert='Jack axe evolved!'),
+        tier({'Axe': 300}, ['Burning_Axe'], removes=['Heated_Axe'], alert='Jack axe evolved!'),
         tier({'Axe': 420}, ['Hellfire_Axe'], removes=['Burning_Axe'], alert='Jack axe evolved!'),
         # Lance
         tier({'Lance': 1}, ['Training_Lance'], alert='Jack gained access to PRF Lances!'),

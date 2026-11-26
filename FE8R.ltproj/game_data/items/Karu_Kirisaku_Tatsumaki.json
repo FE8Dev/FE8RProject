@@ -2,11 +2,11 @@
     {
         "nid": "Karu_Kirisaku_Tatsumaki",
         "name": "Kirisaku Tatsumaki",
-        "desc": "A maelstrom of wind that cuts like a blade.\n<green>Skills:</>Brave <orange>Element:</><icon>Wind</>\n<violet>Inflicts:</>Bleeding\n<red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>MAG <icon>ASSS</>.",
-        "icon_nid": null,
+        "desc": "A maelstrom of wind that cuts like a blade.\n<orange>Element:</><icon>Wind</>\n<violet>Inflicts:</><icon>Bleed</> <red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</><icon>ASSS</>, Brave.",
+        "icon_nid": "Anima Tomes Sheet.",
         "icon_index": [
-            0,
-            0
+            2,
+            2
         ],
         "components": [
             [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -83,7 +87,7 @@
                         "Seared"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }
@@ -102,6 +106,14 @@
                     "Bleeding",
                     "AnimaSplash_SS"
                 ]
+            ],
+            [
+                "ignore_line_of_sight",
+                null
+            ],
+            [
+                "battle_cast_anim",
+                "Tempest"
             ]
         ]
     }

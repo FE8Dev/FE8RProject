@@ -2,7 +2,7 @@
     {
         "nid": "Lyrallia_Gust",
         "name": "Gust",
-        "desc": "A simple Wind spell that Lyrallia teaches to students.\n<orange>Element:</><icon>Wind</> <red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</><icon>ASE</> MAG/2 + SPD/2 (Total Power:<red>{e:(unit.get_stat('MAG')//2 + unit.get_stat('SPD')//2)}</>).",
+        "desc": "A simple Wind spell that Lyrallia teaches to students.\n<orange>Element:</><icon>Wind</>\n<red>Effective:</><icon>Flying</><icon>Seared</>\n<pink>Misc:</><icon>ASE</> MAG/2 + SPD/2 (Total Power:<red>{e:(unit.get_stat('MAG')//2 + unit.get_stat('SPD')//2)}</>).",
         "icon_nid": "Anima Tomes Sheet.",
         "icon_index": [
             9,
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -77,7 +81,7 @@
                         "Seared"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }
@@ -95,6 +99,14 @@
                 [
                     "AnimaSplash_E"
                 ]
+            ],
+            [
+                "ignore_line_of_sight",
+                null
+            ],
+            [
+                "battle_cast_anim",
+                "Wind"
             ]
         ]
     }

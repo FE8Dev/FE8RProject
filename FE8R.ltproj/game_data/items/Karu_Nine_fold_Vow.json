@@ -2,10 +2,10 @@
     {
         "nid": "Karu_Nine_fold_Vow",
         "name": "Nine-fold Vow",
-        "desc": "When an Oath is bound to the soul, it becomes a vow, cutting with the approval of masters long dead.\n<green>Skills:</><icon>FSSS</> +4 SPD, Brave <orange>Element:</><icon>Fire</><icon>Wind</>\n<violet>Inflicts:</><icon>Seared</>\n<red>Effective:</><icon>Horse</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>STR + SKL (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL'))}</>).",
-        "icon_nid": null,
+        "desc": "When an Oath is bound to the soul, it becomes a vow, cutting with the approval of masters long dead.\n<green>Skills:</><icon>FSSS</> <orange>Element:</><icon>Fire</><icon>Wind</>\n<violet>Inflicts:</><icon>Seared</> <red>Effective:</><icon>Horse</><icon>Flying</><icon>Seared</>\n<pink>Misc:</>STR + SKL (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL'))}</>), +4 SPD, Brave.",
+        "icon_nid": "Swords Sheet",
         "icon_index": [
-            0,
+            7,
             0
         ],
         "components": [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -81,7 +85,7 @@
                         "Seared"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }

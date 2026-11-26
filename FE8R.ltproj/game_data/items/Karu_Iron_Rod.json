@@ -2,11 +2,11 @@
     {
         "nid": "Karu_Iron_Rod",
         "name": "Iron Rod",
-        "desc": "A heavy iron bludgeon.\n<green>Skills:</>Heavy, War Blow\n<red>Effective:</><icon>Frozen</>\n<pink>Misc:</>STR + DEF/3 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('DEF')//3)}</>).",
-        "icon_nid": null,
+        "desc": "A heavy iron bludgeon.\n<green>Skills:</><icon>War Blow</>\n<red>Effective:</><icon>Frozen</>\n<pink>Misc:</><icon>Heavy</> STR + DEF/3 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('DEF')//3)}</>).",
+        "icon_nid": "Axes Sheet",
         "icon_index": [
-            0,
-            0
+            2,
+            5
         ],
         "components": [
             [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [
@@ -66,7 +70,7 @@
                         "Frozen"
                     ],
                     "effective_multiplier": 3,
-                    "effective_bonus_damage": 0,
+                    "effective_bonus_damage": 5,
                     "show_effectiveness_flash": true,
                     "weapon_effectiveness_multiplied": true
                 }

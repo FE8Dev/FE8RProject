@@ -2,11 +2,11 @@
     {
         "nid": "Karu_Worn_Dachi",
         "name": "Worn Dachi",
-        "desc": "The blade of a Samurai waiting to be used.\n<green>Skills:</><icon>FSE</> +1 SPD, -1 DEF/RES\n<pink>Misc:</>STR + SKL/3 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL')//3)}</>).",
-        "icon_nid": null,
+        "desc": "The blade of a Samurai waiting to be used.\n<green>Skills:</><icon>FSE</>\n<pink>Misc:</>STR + SKL/3 (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SKL')//3)}</>), +1 SPD, -1 DEF/RES.",
+        "icon_nid": "Swords Sheet",
         "icon_index": [
-            0,
-            0
+            7,
+            6
         ],
         "components": [
             [
@@ -15,6 +15,10 @@
             ],
             [
                 "target_enemy",
+                null
+            ],
+            [
+                "level_exp",
                 null
             ],
             [

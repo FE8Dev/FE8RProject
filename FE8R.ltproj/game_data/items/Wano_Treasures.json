@@ -2,10 +2,10 @@
     {
         "nid": "Wano_Treasures",
         "name": "Wano Treasures",
-        "desc": "Ancient treasures of Wano country, forged by a legendary smith.\n<green>Skills:</>Dual Cut; Vantage<orange>Element:</><icon>Ice</><icon>Fire</><violet>Inflicts:</><icon>Frozen</><icon>Seared</><red>Effective:</><icon>Pirate</><icon>Horse</>\n<pink>Misc:</>STR + SPD (<red>{e:(unit.get_stat('STR') + unit.get_stat('SPD'))}</>), +10 SPD.",
-        "icon_nid": "{MeatOfJustice} Sword 3",
+        "desc": "Ancient treasures of Wano country, forged by a legendary smith.\n<green>Skills:</><icon>VantageP</><icon>skill_icons 4, 44</> <orange>Element:</><icon>Ice</><icon>Fire</>\n<violet>Inflicts:</><icon>Frozen</><icon>Seared</> <red>Effective:</><icon>Pirate</><icon>Horse</>\n<pink>Misc:</>STR + SPD (Total Power:<red>{e:(unit.get_stat('STR') + unit.get_stat('SPD'))}</>), +10 SPD.",
+        "icon_nid": "Davius Weapons",
         "icon_index": [
-            0,
+            2,
             0
         ],
         "components": [
@@ -108,6 +108,15 @@
                 [
                     "Ice",
                     "Fire"
+                ]
+            ],
+            [
+                "multi_desc_skill",
+                [
+                    "Vantage_Plus_Item",
+                    "Dual_Cut",
+                    "Frozen",
+                    "Seared"
                 ]
             ]
         ]
