@@ -144,6 +144,42 @@ index 211b468e1..860963326 100644
  @dataclass
  class HitAnim(PlaybackBrush):
      """
+diff --git a/app/engine/combat/solver.py b/app/engine/combat/solver.py
+index 06ba8c235..9a7e39db4 100644
+--- a/app/engine/combat/solver.py
++++ b/app/engine/combat/solver.py
+@@ -182,7 +182,9 @@ class AttackerPartnerState(SolverState):
+         playback.append(pb.AttackerPartnerPhase())
+         # Check attack proc
+         atk_p = solver.attacker.strike_partner
+-        attack_info = solver.get_attack_info()
++        # FE8R: the main attacker has already finished this phase, so num_attacks is one past it.
++        # The partner's strike belongs to that phase: its first strike is attack 0, as the forecast shows
++        attack_info = (max(solver.num_attacks - 1, 0), solver.num_subattacks)
+         skill_system.start_sub_combat(actions, playback, atk_p, solver.main_item, solver.defender, resolve_weapon(solver.defender), 'attack', attack_info)
+         for idx, item in enumerate(solver.items):
+             # The main attacker has already completed this phase, so num_attacks is one past it
+@@ -316,7 +318,8 @@ class DefenderPartnerState(SolverState):
+     def process(self, solver, actions, playback):
+         playback.append(pb.DefenderPartnerPhase())
+         def_p = solver.defender.strike_partner
+-        attack_info = solver.get_defense_info()
++        # FE8R: same as the attacker's partner, the defender has already finished this phase
++        attack_info = (max(solver.num_defends - 1, 0), solver.num_subdefends)
+         # Check for proc skills
+         skill_system.start_sub_combat(actions, playback, def_p, solver.def_item, solver.attacker, solver.main_item, 'attack', attack_info)
+         skill_system.start_sub_combat(actions, playback, solver.attacker, solver.main_item, def_p, solver.def_item, 'defense', attack_info)
+@@ -599,7 +602,9 @@ class CombatPhaseSolver():
+         is only struck for as many phases as the attacker gets against it (ie, doubling)"""
+         if self.target_dead(idx):
+             return True
+-        return not self.defender and phase >= self.attacker_phases_vs(idx)
++        # FE8R: the first strike always lands. A skill that takes attacks away (Prevent_Steal_Crash
++        # gives -30) left a tile-targeting item with no strike at all, so summons never happened
++        return not self.defender and phase >= max(self.attacker_phases_vs(idx), 1)
+ 
+     def attacker_partner_alive(self):
+         return self.attacker.strike_partner \
 diff --git a/app/engine/combat_calcs.py b/app/engine/combat_calcs.py
 index 8084e824d..19665cb7e 100644
 --- a/app/engine/combat_calcs.py
@@ -262,7 +298,7 @@ index e0490ab25..173b33e03 100644
                          ('key_SELECT', 'K_x'),
                          ('key_BACK', 'K_z'),
 diff --git a/app/engine/general_states.py b/app/engine/general_states.py
-index 575868866..90e82f81f 100644
+index 575868866..a35aca3ed 100644
 --- a/app/engine/general_states.py
 +++ b/app/engine/general_states.py
 @@ -737,6 +737,11 @@ class MoveState(MapState):
@@ -292,28 +328,36 @@ index 575868866..90e82f81f 100644
                          self.cur_unit.current_move = None
                      game.state.change('move')
                      game.cursor.construct_arrows(game.cursor.path[::-1])
-@@ -1650,8 +1659,9 @@ class ItemDiscardState(MapState):
+@@ -1650,9 +1659,10 @@ class ItemDiscardState(MapState):
  
      def start(self):
          game.cursor.hide()
 -        self.cur_unit = game.memory['item_discard_current_unit']
 -        self.new_item = game.memory['item_discard_new_item']
+-        self.force_give = game.memory['item_discard_force_give']
 +        self.cur_unit = game.memory.get('item_discard_current_unit')
 +        # FE8R: the state can be entered without an item waiting to be taken
 +        self.new_item = game.memory.get('item_discard_new_item')
-         self.force_give = game.memory['item_discard_force_give']
++        self.force_give = game.memory.get('item_discard_force_give', False)
  
          if game.game_vars.get('_convoy') and DB.constants.value("long_range_storage"):
-@@ -1741,7 +1751,7 @@ class ItemDiscardState(MapState):
+             self.mode = self.ItemDiscardMode.STORAGE
+@@ -1741,7 +1751,13 @@ class ItemDiscardState(MapState):
              get_sound_thread().play_sfx('Error')
  
          elif event == 'SELECT':
 -            if item_system.is_accessory(self.cur_unit, self.new_item) != item_system.is_accessory(self.cur_unit, self.menu.get_current()):
-+            if self.new_item and item_system.is_accessory(self.cur_unit, self.new_item) != item_system.is_accessory(self.cur_unit, self.menu.get_current()):
++            # FE8R: only an item of a kind the unit has too many of may go. Comparing against the new item
++            # left the menu stuck when the unit was over on accessories but had been handed a normal item
++            if item_system.is_accessory(self.cur_unit, self.menu.get_current()):
++                over = len(self.cur_unit.accessories) > item_funcs.get_num_accessories(self.cur_unit)
++            else:
++                over = len(self.cur_unit.nonaccessories) > item_funcs.get_num_items(self.cur_unit)
++            if not over:
                  get_sound_thread().play_sfx('Error')
              else:
                  get_sound_thread().play_sfx('Select 1')
-@@ -2772,11 +2782,18 @@ class AlertState(State):
+@@ -2772,11 +2788,18 @@ class AlertState(State):
              game.cursor.hide()
  
      def back(self):
@@ -333,7 +377,7 @@ index 575868866..90e82f81f 100644
          alert = None
          if game.alerts:
              alert = game.alerts[-1]
-@@ -2930,6 +2947,9 @@ class ShopState(State):
+@@ -2930,6 +2953,9 @@ class ShopState(State):
          'shop_preview': "Here's what I've got for sale.",
      }
  
@@ -343,7 +387,7 @@ index 575868866..90e82f81f 100644
      def start(self):
          self.fluid = FluidScroll()
  
-@@ -2987,37 +3007,28 @@ class ShopState(State):
+@@ -2987,37 +3013,28 @@ class ShopState(State):
  
          items = game.memory['shop_items']
          self.stock = game.memory.get('shop_stock', None)
@@ -393,7 +437,7 @@ index 575868866..90e82f81f 100644
          self.confirm_menu.set_highlight(False)
          self.menu = None  # For input
  
-@@ -3050,7 +3061,7 @@ class ShopState(State):
+@@ -3050,7 +3067,7 @@ class ShopState(State):
          d.transition_speed = dialog.Dialog.transition_speed / 2
          d.pause_before_wait_time = dialog.Dialog.pause_before_wait_time / 2
          d.pause_time = dialog.Dialog.pause_time / 2
@@ -402,7 +446,7 @@ index 575868866..90e82f81f 100644
          d.text_width = WINWIDTH - 80
          d.width = d.text_width + 16
          d.font = FONT['convo-white']
-@@ -3064,6 +3075,7 @@ class ShopState(State):
+@@ -3064,6 +3081,7 @@ class ShopState(State):
      def to_list(self, state, msg):
          self.state = state
          self.menu = self.buy_menu if state == 'buy' else self.sell_menu
@@ -410,7 +454,7 @@ index 575868866..90e82f81f 100644
          self.menu.set_takes_input(True)
          self.current_msg = self.get_dialog(msg)
  
-@@ -3114,7 +3126,12 @@ class ShopState(State):
+@@ -3114,7 +3132,12 @@ class ShopState(State):
          items_left = item_funcs.get_all_tradeable_items(self.unit)
          if items_left:
              # As on the GBA, the hand stays on the items, not on an empty row below them
@@ -424,7 +468,7 @@ index 575868866..90e82f81f 100644
              self.to_list('sell', self.sell_again_message)
          else:
              # As on the GBA, nothing left to sell goes back to Buy or Sell
-@@ -3126,7 +3143,32 @@ class ShopState(State):
+@@ -3126,7 +3149,32 @@ class ShopState(State):
  
          if self.menu:
              self.menu.handle_mouse()
@@ -458,7 +502,7 @@ index 575868866..90e82f81f 100644
                  if self.menu.move_down(first_push):
                      get_sound_thread().play_sfx('Select 6')
              elif 'UP' in directions or 'LEFT' in directions:
-@@ -3144,7 +3186,7 @@ class ShopState(State):
+@@ -3144,7 +3192,7 @@ class ShopState(State):
                  if self.current_msg.is_done_or_wait():
                      if self.preview:
                          self.state = 'preview'
@@ -467,7 +511,7 @@ index 575868866..90e82f81f 100644
                          self.buy_menu.set_takes_input(True)
                      else:
                          self.state = 'choice'
-@@ -3319,32 +3361,39 @@ class ShopState(State):
+@@ -3319,32 +3367,39 @@ class ShopState(State):
  
          return surf
  
@@ -1078,6 +1122,20 @@ index 174250f2d..f136d5ed7 100644
          damage = int(damage * self.value)
  
          true_damage = min(damage, target.get_hp())
+diff --git a/app/engine/item_components/hit_components.py b/app/engine/item_components/hit_components.py
+index cb4ff8024..56081167c 100644
+--- a/app/engine/item_components/hit_components.py
++++ b/app/engine/item_components/hit_components.py
+@@ -494,7 +494,8 @@ class Steal(ItemComponent):
+ 
+     def on_hit(self, actions, playback, unit, item, target, item2, target_pos, mode, attack_info):
+         target_item = item.data.get('target_item')
+-        if target_item:
++        # A unit that attacks more than once must not steal the same item again
++        if target_item and target_item in target.items:
+             actions.append(action.RemoveItem(target, target_item))
+             actions.append(action.DropItem(unit, target_item))
+             if unit.team != 'player':
 diff --git a/app/engine/level_up.py b/app/engine/level_up.py
 index 98c1b292c..4b90aa630 100644
 --- a/app/engine/level_up.py
@@ -1244,10 +1302,20 @@ index 98c1b292c..4b90aa630 100644
          # Transition
          new_surf = engine.subsurface(new_surf, (0, self.offset, self.width, self.height - self.offset * 2))
 diff --git a/app/engine/menus.py b/app/engine/menus.py
-index d5eaea9e2..41204371e 100644
+index d5eaea9e2..27d9b66cd 100644
 --- a/app/engine/menus.py
 +++ b/app/engine/menus.py
-@@ -2396,3 +2396,83 @@ class PrepGBA(Choice):
+@@ -63,6 +63,9 @@ def draw_unit_face(surf, topleft, unit, right):
+         return
+     left = x + topleft_pad[0] + (width - face_image.get_width()) // 2           # blit at center
+     top = y - bottomright_pad[1] + bg_surf_size[1] - face_image.get_height()    # blit from bottom
++    # FE8R: with many item slots the panel is taller than a portrait, which would
++    # leave the face at the very bottom. Keep it near the top, as the old engine did
++    top = min(top, y + 12)
+ 
+     face_image = face_image.convert_alpha()
+     if right:
+@@ -2396,3 +2399,83 @@ class PrepGBA(Choice):
              FONT[chp_font].blit(chapter, surf, (x_offset + 20, y_offset + chp_height - FONT[chp_font].height - 1))
  
          return surf
@@ -2004,6 +2072,39 @@ index 484d5aa87..f57dbd136 100644
  class EnemyWexpMultiplier(SkillComponent):
      nid = 'enemy_wexp_multiplier'
      desc = "Unit gives a multiplier to the wexp gained by others in combat"
+diff --git a/app/engine/skill_components/special_components.py b/app/engine/skill_components/special_components.py
+index 735dd8ede..cf2e038a6 100644
+--- a/app/engine/skill_components/special_components.py
++++ b/app/engine/skill_components/special_components.py
+@@ -36,8 +36,27 @@ class EnemyOversplash(Oversplash):
+     desc = "Grants unit +X area of effect for regular and blast items that only affects enemies"
+ 
+     def alternate_splash(self, unit):
++        from app.engine import skill_system
+         from app.engine.item_components.aoe_components import EnemyBlastAOE
+-        return EnemyBlastAOE(0)
++
++        # FE8R: an item aimed at someone who is not an enemy (a heal staff on an ally) keeps its
++        # single target. The enemy-only blast left it with no target at all, so it could not be used
++        class EnemyOnlyBlast(EnemyBlastAOE):
++            def _aimed_at_enemy(self, unit, position) -> bool:
++                target = game.board.get_unit(position)
++                return not target or skill_system.check_enemy(unit, target)
++
++            def splash(self, unit, item, position) -> tuple:
++                if not self._aimed_at_enemy(unit, position):
++                    return position, []
++                return super().splash(unit, item, position)
++
++            def splash_positions(self, unit, item, position) -> set:
++                if not self._aimed_at_enemy(unit, position):
++                    return {position}
++                return super().splash_positions(unit, item, position)
++
++        return EnemyOnlyBlast(0)
+ 
+ class SmartOversplash(Oversplash):
+     nid = 'smart_oversplash'
 diff --git a/app/engine/status_upkeep.py b/app/engine/status_upkeep.py
 index 243a0c9fa..cbc605f8b 100644
 --- a/app/engine/status_upkeep.py

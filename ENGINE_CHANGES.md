@@ -504,3 +504,89 @@ Player report: backing out of a combat forecast sometimes reset the map as if th
 - Reversing a move that is no longer in the log does nothing instead of crashing.
 
 `test_scripts/switch_cancel_repro.py` replays the sequence: without the fix the cancel revives the enemy and the next one crashes; with it neither happens. The old engine has the same bug and was not changed.
+
+---
+
+# Unit face in the item panel sat too low (2026-11-27)
+
+Player report: in the preparation screen's unit list, the face behind the item panel showed only at the very bottom.
+
+**Cause** (port omission): FE8R has 8 item slots, so the item panel is taller than a portrait. The old engine drew the face a fixed 12 pixels below the top of the panel; the upgraded engine anchors it to the bottom, which is the same place for the standard 5 slots but 39 pixels lower for 8.
+
+**Fix** (`menus.py`, `draw_unit_face`): the face is never drawn lower than 12 pixels below the panel top. Projects with the standard slot count are unaffected.
+
+---
+
+# Stealing with a full inventory crashed (2026-11-27)
+
+Player report: Colm stealing the Master's Scroll in Chapter 3 crashed the game.
+
+**Cause** (port omission): a player thief with a full inventory may still steal, and is then sent to the discard menu. The upgraded engine's discard menu reads a new `item_discard_force_give` value that only the `give_item` event command sets, so the steal crashed with a `KeyError` unless a full-inventory `give_item` had already happened in the same session. A normal steal with room to spare was never affected.
+
+**Fix**: `general_states.py` (`ItemDiscardState.start`) treats a missing value as "not forced". The project's `steal_full_inventory` component (`custom_item_components.py`) now also sets the stolen item and the flag itself, so it cannot pick up values left over from an earlier `give_item`.
+
+Checked headlessly in Chapter 3: with room, Colm takes the scroll; with a full inventory the discard menu opens and the steal completes.
+
+**Related project fix, no engine change**: the same component decided whether to open the discard menu by asking if the *Steal ability itself* would fit, so it only ever counted normal items. Stealing an accessory (an Energy Ring) with one already equipped left the thief with two accessories and no prompt, and stealing an accessory with seven normal items forced a discard that was not needed. It now checks what the thief actually carries after the steal (`too_much_in_inventory`). Checked headlessly in Chapter 7 for both discard choices.
+
+---
+
+# Dual strike partner counted as a follow-up attack (2026-11-27)
+
+Player report: dual strikes shown at 100% kept missing; the partner held the Stiletto Heel.
+
+**Cause** (engine, also present in the old engine): the partner strikes after the main unit has finished its phase, when the solver's attack counter has already moved on. The partner's first strike was therefore handed attack number 1 instead of 0, while the forecast uses 0. Anything keyed on "attacks after the first" hit the partner immediately: the Stiletto Heel's -70 Hit (a forecast of 99 rolled at 29), the Balance Belt's +20 Hit and the Repentance Stave's 1.5x damage.
+
+**Fix** (`combat/solver.py`, `AttackerPartnerState.process` and `DefenderPartnerState.process`): the partner's strike uses the number of the phase it belongs to (counter minus one). The main unit's own attacks are unchanged, so the Heel still penalises real follow-ups.
+
+Checked headlessly in Chapter 8 with Eclipso holding the Heel as partner and as lead: forecast and rolled hit now match, apart from the mid-fight avoid skills (Defiant and similar) which are working as written.
+
+---
+
+# Stealing with a multi-attack skill (2026-11-27)
+
+A thief that attacks more than once tried to steal the same item again and crashed (`ValueError: Item ... is not in list`). The project already guards most steal items with the `Global Steal_Prevent` event, which removes the extra attacks, but `Mug` and the stock `Thief` staff do not have it.
+
+**Fix**: the steal components only take the item while the target still holds it. This is in the project's `steal_full_inventory` and `steal_con` components and in the engine's `steal` component (`item_components/hit_components.py`). Checked headlessly with the event disabled and two multi-attack skills: four strikes, one steal, no crash.
+
+---
+
+# Discard menu stuck on accessories (2026-11-28)
+
+A unit holding more accessories than it has slots for, then handed a normal item with a full inventory, could not leave the discard menu: the menu only accepted items of the same kind as the new item, so the accessories could never be chosen, and it stays open while either count is over.
+
+**Fix** (`general_states.py`, `ItemDiscardState.take_input`): an item can be chosen when the unit has too many of its kind (accessories or normal items), whatever the new item is. Checked headlessly with two accessories and eight items: one item and one accessory go, and the menu closes.
+
+---
+
+# Arsenal weapon lost when a promotion skips its rank (2026-11-28)
+
+Project only (`resources/custom_components/weapon_evolution.py`). Karu promoted to Wolf Knight goes from Sword A to SS and lost the knife: the knife's S tier was skipped, while the tier it replaces was still cleared. A jump now also hands over what the skipped tiers would have left in the arsenal, so the result is the same as climbing one rank at a time. Checked for every unit and weapon line in the table: every jump now ends with the same arsenal as single steps.
+
+---
+
+# Missed feats are made up (2026-11-28)
+
+Project only. `Global MyUnitFeats_T1_1st_Main` offered a feat only on reaching exactly level 5 or 15, and each feat needs the one before it. A feat that was skipped (a level gained in Training, or in the builds where the event ran on `combat_end` and only saw the attacker) was lost, and so was every feat after it.
+
+The event's six conditions now ask `custom_components/feats.py` (`due(unit)`) which feat to offer. Reaching 5 or 15 works as before. Otherwise, if the unit holds fewer feats than its class tier and level have earned since it joined, the next one is offered, one per level-up. Feat levels a unit had already passed in its unit data when it joined are not counted.
+
+Checked headlessly: Diana from Outlaw 1 to Adventurer 15 (six feats, same levels as before), the same with levels 15 and 5 gained in Training (made up at 16 and 6), Seth, Gerik, Tethys, and Zoro, whose recruit event gives the first feat on joining at level 10: the second then comes at 15, six in all.
+
+---
+
+# Meteor Impact stopped staves from healing (2026-11-28)
+
+A unit with an `enemy_oversplash` skill (Meteor Impact and 14 others) could not use a single-target item on an ally: the enemy-only blast replaced the item's target with "enemies around that tile", which for an ally is nobody, so Heal, Mend and Physic had no valid target.
+
+**Fix** (`skill_components/special_components.py`, `EnemyOversplash.alternate_splash`): when the item is aimed at a unit that is not an enemy, it keeps its single target. Attacks and staves aimed at enemies get the blast as before. Checked headlessly: with Meteor Impact, allies were untargetable before and are targetable after, and Moulder healed Eirika from 1 to 17 HP.
+
+---
+
+# Summons onto an empty tile did nothing (2026-11-29)
+
+Every summon that targets an empty tile and runs `Global Steal_Prevent` before combat (Azuth, Ewan, Knoll, MyUnit, Wally, Summon Sword, Zombie, Deathgoyle, Rally Standart, Plushie) played its cast and summoned nothing. That event gives `Prevent_Steal_Crash`, which takes 30 attacks away. The upgraded engine's `skip_target` passes over a target once the attacker has no attack phases left against it, so with a negative count the only strike was skipped and `event_on_hit` never ran. The old engine always made the first strike.
+
+**Fix** (`combat/solver.py`, `skip_target`): the first strike is never skipped. Checked headlessly: Azuth's Summon Shadow and Ewan's Summon gave no unit before and a phantom on the chosen tile after.
+
+Project data, Azuth only: Call From The Grave made its four phantoms with a class that does not exist (`Phantom_Azuth`; the classes are `Phantom_Azuth1/2/3`), so it summoned nothing either. It now uses `Phantom_Azuth3` (the skill is tier 3 only), and Power From The Void, Undead Knowledge and the Tethered removal check `unit.klass.startswith('Phantom_Azuth')`. Checked headlessly: four phantoms appear.
