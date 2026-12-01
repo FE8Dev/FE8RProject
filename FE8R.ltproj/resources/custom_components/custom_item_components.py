@@ -86,7 +86,8 @@ class StealFullInventoryWIP(ItemComponent):
 
     def on_hit(self, actions, playback, unit, item, target, item2, target_pos, mode, attack_info):
         target_item = item.data.get('target_item')
-        if target_item:
+        # A unit that attacks more than once must not steal the same item again
+        if target_item and target_item in target.items:
             actions.append(action.RemoveItem(target, target_item))
             actions.append(action.DropItem(unit, target_item))
             if unit.team != 'player':
@@ -96,8 +97,11 @@ class StealFullInventoryWIP(ItemComponent):
 
     def end_combat(self, playback, unit, item, target, item2, mode):
         if self._did_steal:
-            if item_funcs.inventory_full(unit, item):
+            # Check what the thief now carries: the stolen item may be an accessory
+            if item_funcs.too_much_in_inventory(unit):
                 game.memory['item_discard_current_unit'] = unit
+                game.memory['item_discard_new_item'] = item.data.get('target_item')
+                game.memory['item_discard_force_give'] = False
                 game.state.change('item_discard')
             target_item = item.data.get('target_item')
             game.alerts.append(banner.StoleItem(unit, target_item))
@@ -181,7 +185,8 @@ class StealCon(ItemComponent):
 
     def on_hit(self, actions, playback, unit, item, target, item2, target_pos, mode, attack_info):
         target_item = item.data.get('target_item')
-        if target_item:
+        # A unit that attacks more than once must not steal the same item again
+        if target_item and target_item in target.items:
             actions.append(action.RemoveItem(target, target_item))
             actions.append(action.DropItem(unit, target_item))
             if unit.team != 'player':

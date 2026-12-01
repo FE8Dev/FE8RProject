@@ -1,7 +1,14 @@
 """
 FE8R weapon evolution table; see weapon_evolution.py for how it is used.
 Generated from the Global_WeaponEvolution event by gen_evolution_table.py, then edited by hand:
-Tyrande's second staff chain (180, 300) and Atlas's World Vision (420). Regenerating loses those edits.
+Tyrande's second staff chain (180, 300), Atlas's World Vision (420), Jack's Heated Axe (120),
+Oliver's Scare (120),
+Fajar's Dawn Blade (180, and Dawnbringer now replaces Dawn Seeker) and Wally's Area Heal (1).
+Tiers moved to the rank their weapon needs, so the unit can use it when it arrives: Gerik's Power Lance
+(180 to 360), Nyx's Last Breath (420 to 480), Ewan's Ragnarok (470 to 480).
+Gerik's bows follow their ranks (Sky Rocket 360 to 180, Ashen Bolt 420 to 360). Lindsey's Common Goal
+replaces Shared Burden and Together We Stand replaces Common Goal.
+Colm's Swap Dagger (rank A) comes at 240, not 120. Regenerating loses those edits.
 
 A unit's entry is chain(arsenal, tier, tier, ...). A tier is
     tier(needs, adds, removes=[], equip=..., has=..., alert=..., extra=None)
@@ -222,7 +229,7 @@ CHAINS = {
 
     'Colm': chain('Colms_Arsenal',
         # Sword
-        tier({'Sword': 120}, ['Bright_Dagger', 'Swap_Dagger'], removes=['Shiny_Dagger'], alert="Colm's sword evolved!"),
+        tier({'Sword': 120}, ['Bright_Dagger'], removes=['Shiny_Dagger'], alert="Colm's sword evolved!"),
         tier({'Sword': 240}, ['Glimmer_Dagger', 'Glimmer_Dagger_Multi', 'Swap_Dagger'], removes=['Shiny_Dagger', 'Bright_Dagger', 'Swap_Dagger'], alert="Colm's sword evolved!"),
         tier({'Sword': 420}, ['Flash_Point', 'Flash_Point_Multi', 'Swap_Dagger'], removes=['Shiny_Dagger', 'Bright_Dagger', 'Glimmer_Dagger', 'Glimmer_Dagger_Multi', 'Swap_Dagger'], alert=[("Colm's sword evolved!", 'Glimmer_Dagger')]),
         tier({'Sword': 480}, ['Flash_Point', 'Flash_Point_Multi', 'Necro_Fang'], removes=['Shiny_Dagger', 'Bright_Dagger', 'Glimmer_Dagger', 'Flash_Point', 'Glimmer_Dagger_Multi', 'Flash_Point_Multi', 'Swap_Dagger'], has='Necro_Fang', alert=[("Colm's sword evolved!", 'Necro_Fang')]),
@@ -422,12 +429,12 @@ CHAINS = {
         tier({'Axe': 360}, ['Surge_Axe'], removes=['Power_Axe', 'Jolt_Axe'], alert="Gerik's axe evolved!"),
         # Lance
         tier({'Lance': 1}, ['Massive_Lance'], alert='Gerik gained access to prf Lances!'),
-        tier({'Lance': 180}, ['Power_Lance'], removes=['Massive_Lance'], alert="Gerik's lance evolved!"),
+        tier({'Lance': 360}, ['Power_Lance'], removes=['Massive_Lance'], alert="Gerik's lance evolved!"),
         tier({'Lance': 420}, ['World_Breaker'], removes=['Power_Lance', 'Massive_Lance'], alert="Gerik's lance evolved!"),
         # Bow
         tier({'Bow': 1}, ['Firebolt'], alert='Gerik gained access to prf Bows!'),
-        tier({'Bow': 360}, ['Sky_Rocket'], removes=['Firebolt'], alert="Gerik's Bow evolved!"),
-        tier({'Bow': 420}, ['Ashen_Bolt'], removes=['Firebolt', 'Sky_Rocket'], alert="Gerik's Bow evolved!"),
+        tier({'Bow': 180}, ['Sky_Rocket'], removes=['Firebolt'], alert="Gerik's Bow evolved!"),
+        tier({'Bow': 360}, ['Ashen_Bolt'], removes=['Firebolt', 'Sky_Rocket'], alert="Gerik's Bow evolved!"),
     ),
 
     'Tethys': chain('Tethys_Arsenal',
@@ -534,7 +541,7 @@ CHAINS = {
         # Anima
         tier({'Anima': 240}, ['Scorch'], removes=['Sear'], alert="Ewan's Anima magic evolved!"),
         tier({'Anima': 420}, ['Inferno'], removes=['Scorch'], alert="Ewan's Anima magic evolved!"),
-        tier({'Anima': 470}, ['Ragnarok_Ewan'], removes=['Scorch', 'Inferno'], alert="Ewan's Anima magic evolved!"),
+        tier({'Anima': 480}, ['Ragnarok_Ewan'], removes=['Scorch', 'Inferno'], alert="Ewan's Anima magic evolved!"),
         # Light
         tier({'Light': 1}, ['Beam'], alert='Ewan gained access to prf Light magic!'),
         tier({'Light': 240}, ['Sun_Ray'], removes=['Beam'], alert="Ewan's Light magic evolved!"),
@@ -874,7 +881,7 @@ CHAINS = {
         tier({'Sword': 480}, ['Temis_Will'], removes=['Practicant_Bronze', 'Heroic_Sword', 'Judge_and_Punish', 'Dike_Mandate'], alert="Nyx's sword evolved!"),
         # Axe
         tier({'Axe': 1}, ['Deadly_Silence'], alert='Nyx gained access to prf Axe!'),
-        tier({'Axe': 420}, ['Last_Breath'], removes=['Deadly_Silence'], alert="Nyx's axe evolved!"),
+        tier({'Axe': 480}, ['Last_Breath'], removes=['Deadly_Silence'], alert="Nyx's axe evolved!"),
     ),
 
     'Shiro': chain('Shiro_Grimoire',
@@ -1069,9 +1076,11 @@ CHAINS = {
         # Sword
         tier({'Sword': 120}, ['Raito'], removes=['Denki_Katana'], alert='Fajar sword evolved!'),
         tier({'Sword': 240}, ['Kaminari'], removes=['Raito'], alert='Fajar sword evolved!'),
+        # Dawn Blade (rank B) was never handed out by the old event, which only replaced it
+        tier({'Sword': 180}, ['Dawn_Blade'], equip=None, alert='Fajar gained a new sword!'),
         tier({'Sword': 300}, ['Dawn_Seeker'], removes=['Dawn_Blade'], alert='Fajar sword evolved!'),
         tier({'Sword': 420}, ['Inazuma'], removes=['Kaminari'], alert='Fajar sword evolved!'),
-        tier({'Sword': 420}, ['Dawnbringer'], removes=['Dawn_Blade'], alert='Fajar sword evolved!'),
+        tier({'Sword': 420}, ['Dawnbringer'], removes=['Dawn_Blade', 'Dawn_Seeker'], alert='Fajar sword evolved!'),
         tier({'Sword': 480}, ['Raikiri'], removes=['Inazuma'], alert='Fajar sword evolved!'),
         # Lance
         tier({'Lance': 1}, ['Gaia_Naginata'], alert='Fajar gained access to PRF Lances!'),
@@ -1088,7 +1097,7 @@ CHAINS = {
         tier({'Sword': 420}, ['Hero_Sword'], removes=['Bright_Sword'], alert='Jack sword evolved!'),
         # Axe
         tier({'Axe': 1}, ['Training_Axe'], alert='Jack gained access to PRF Axes!'),
-        tier({'Axe': 180}, ['Heated_Axe'], removes=['Training_Axe'], alert='Jack axe evolved!'),
+        tier({'Axe': 120}, ['Heated_Axe'], removes=['Training_Axe'], alert='Jack axe evolved!'),
         tier({'Axe': 300}, ['Burning_Axe'], removes=['Heated_Axe'], alert='Jack axe evolved!'),
         tier({'Axe': 420}, ['Hellfire_Axe'], removes=['Burning_Axe'], alert='Jack axe evolved!'),
         # Lance
@@ -1127,8 +1136,8 @@ CHAINS = {
         tier({'Dark': 240}, ['L_Gorgons_Bane'], removes=['L_Snake_Curse'], alert='Lindsey dark evolved!'),
         tier({'Dark': 420}, ['L_Jormungandr'], removes=['L_Gorgons_Bane'], alert='Lindsey dark evolved!'),
         # Staff
-        tier({'Staff': 360}, ['L_Faerie_Hex', 'L_Common_Goal'], removes=['L_Faerie_Fire'], alert='Lindsey staff evolved!'),
-        tier({'Staff': 420}, ['L_Faerie_Rancor', 'L_Together_We_Stand'], removes=['L_Faerie_Hex'], alert='Lindsey staff evolved!'),
+        tier({'Staff': 360}, ['L_Faerie_Hex', 'L_Common_Goal'], removes=['L_Faerie_Fire', 'L_Shared_Burden'], alert='Lindsey staff evolved!'),
+        tier({'Staff': 420}, ['L_Faerie_Rancor', 'L_Together_We_Stand'], removes=['L_Faerie_Hex', 'L_Shared_Burden', 'L_Common_Goal'], alert='Lindsey staff evolved!'),
         # Lance
         tier({'Lance': 1}, ['L_Ambush_Pike'], alert='Lindsey gained access to PRF Lances!'),
         tier({'Lance': 360}, ['L_Hunter_Lance'], removes=['L_Ambush_Pike'], alert='Lindsey lance evolved!'),
@@ -1175,6 +1184,9 @@ CHAINS = {
         tier({'Dark': 120}, ['Dark_Shock'], removes=['Dark_Spark'], alert='Oliver dark evolved!'),
         tier({'Dark': 360}, ['Umbral_Bolt'], removes=['Dark_Shock'], alert='Oliver dark evolved!'),
         tier({'Dark': 480}, ['Reaper_Lightning'], removes=['Umbral_Bolt'], alert='Oliver dark evolved!'),
+        # Scare was never handed out by the old event, which only replaced it. It is a rank C tome.
+        # It starts on cooldown, so the main tome stays equipped
+        tier({'Dark': 120}, ['Scare'], equip=None, alert='Oliver learned a new Dark spell!'),
         tier({'Dark': 300}, ['Terrify'], removes=['Scare'], alert='Oliver dark evolved!'),
         tier({'Dark': 420}, ['Dragon_Fear'], removes=['Terrify'], alert='Oliver dark evolved!'),
         # Axe
@@ -1277,6 +1289,8 @@ CHAINS = {
         tier({'Light': 180}, ['Radiant_Stare'], removes=['Blinding_Stare'], alert='Wally light evolved!'),
         tier({'Light': 360}, ['Overseers_Sight'], removes=['Radiant_Stare'], alert='Wally light evolved!'),
         # Staff
+        # Area Heal (rank E) was never handed out by the old event, which only replaced it
+        tier({'Staff': 1}, ['Area_Heal_Wally'], alert='Wally gained access to staves!'),
         tier({'Staff': 180}, ['Area_Mend_Wally'], removes=['Area_Heal_Wally'], alert='Wally staff evolved!'),
         tier({'Staff': 360}, ['Area_Recover_Wally'], removes=['Area_Mend_Wally'], alert='Wally staff evolved!'),
     ),

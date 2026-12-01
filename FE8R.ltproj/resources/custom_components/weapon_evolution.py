@@ -57,9 +57,10 @@ def _qualifies(unit, tier) -> bool:
             return False
     return True
 
-def pending(unit) -> List[Tuple[dict, List[Tuple[str, str]]]]:
+def pending(unit) -> List[Tuple[dict, List[Tuple[str, str]], List[Tuple[str, str]]]]:
     """
-    The tiers the unit should be given now, each with the (arsenal, item) pairs to take out.
+    The tiers the unit should be given now, each with the (arsenal, item) pairs to take out
+    and the pairs carried over from tiers the unit jumped past.
     In each line that is every tier at the highest level the unit has reached and does not
     hold yet, in the order the table lists them
     """
@@ -72,6 +73,15 @@ def pending(unit) -> List[Tuple[dict, List[Tuple[str, str]]]]:
         if not met:
             continue
         level = max(sum(tier['needs'].values()) for tier in met)
+        # What the unit would hold had it climbed one tier at a time. A line can carry a second
+        # weapon that the top tier does not replace (Karu's knife beside the katana): a jump past
+        # the knife's tier must still hand it over
+        kept: List[Tuple[str, str]] = []
+        for tier in sorted(met, key=lambda t: sum(t['needs'].values())):
+            kept += [pair for pair in tier['adds'] if pair not in kept]
+            kept = [pair for pair in kept if pair not in tier['removes'] or pair in tier['adds']]
+        tops = [tier for tier in met if sum(tier['needs'].values()) == level]
+        carried = [pair for pair in kept if not any(pair in tier['adds'] for tier in tops)]
         for top in met:
             if sum(top['needs'].values()) != level:
                 continue
@@ -83,7 +93,9 @@ def pending(unit) -> List[Tuple[dict, List[Tuple[str, str]]]]:
                 for tier in met:
                     if sum(tier['needs'].values()) < level:
                         removes += [pair for pair in tier['removes'] if pair not in removes and pair not in top['adds']]
-            found.append((top, removes))
+            removes = [pair for pair in removes if pair not in carried]
+            found.append((top, removes, carried))
+            carried = []
             if ONE_TIER_PER_RANK_UP:
                 break
     return found
@@ -95,8 +107,8 @@ def evolve(unit) -> List[str]:
     """
     alerts: List[Tuple[str, str]] = []
     if unit and unit.nid in CHAINS:
-        for tier, removes in pending(unit):
-            for arsenal_nid, nid in tier['adds']:
+        for tier, removes, carried in pending(unit):
+            for arsenal_nid, nid in tier['adds'] + carried:
                 arsenal = _multi_item(unit, arsenal_nid)
                 if not arsenal:
                     logging.error("weapon_evolution: %s does not carry %s, so %s was not added", unit.nid, arsenal_nid, nid)
