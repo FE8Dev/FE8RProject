@@ -9,7 +9,8 @@
         "priority": 20,
         "_source": [
             "",
-            "level_var;SummonCount;{e:unit.get_stat('MAG')}",
+            "game_var;SummonSerial;game.game_vars.get('SummonSerial', 0) + 1",
+            "level_var;SummonCount;game.game_vars['SummonSerial']",
             "lvar;SummonCount;v('SummonCount')",
             "",
             "",

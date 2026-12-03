@@ -590,3 +590,29 @@ Every summon that targets an empty tile and runs `Global Steal_Prevent` before c
 **Fix** (`combat/solver.py`, `skip_target`): the first strike is never skipped. Checked headlessly: Azuth's Summon Shadow and Ewan's Summon gave no unit before and a phantom on the chosen tile after.
 
 Project data, Azuth only: Call From The Grave made its four phantoms with a class that does not exist (`Phantom_Azuth`; the classes are `Phantom_Azuth1/2/3`), so it summoned nothing either. It now uses `Phantom_Azuth3` (the skill is tier 3 only), and Power From The Void, Undead Knowledge and the Tethered removal check `unit.klass.startswith('Phantom_Azuth')`. Checked headlessly: four phantoms appear.
+
+---
+
+# Pro's X rank bending after a Master's Scroll (2026-12-01)
+
+Reported: Pro raised from SSS to X anima with a Master's Scroll got no X weapons. The scroll works (anima 420 to 480). All four X techniques have `start_cooldown` with a 6-turn cooldown, and the bending items have `multi_item_hides_unavailable`, so an X technique is hidden until its cooldown runs out: in a base, and for the first 6 turns of every chapter. The old engine hid them the same way. WaterB, WaterA, EarthC, EarthB, FireA and FireS have `start_cooldown` too and are hidden the same way.
+
+Project data: Rebellion Blade (`FireX`) was a Sword weapon, so Pro, who only has anima, could never use it. It is now Anima. Checked headlessly: with the cooldowns run out, Air, Water, Earth and Fire X all appear at X anima, and none appear at SS.
+
+---
+
+# Azuth's second summon did nothing (2026-12-03)
+
+Reported: Azuth's summon sometimes does nothing in game. Summon Phantom, Summon Skeleton and Summon Elder Lich named the new unit after Azuth's current Magic (`phantom_11Azuth`). Each summon gives Tethered (-10 Magic for 5 turns). Once it wore off with the first phantom still alive, the next summon used the same name: `make_generic` refused the duplicate, `add_unit` found it already on the map, and Azuth still spent his turn and got another Tethered.
+
+Project data: the three events now number each summon from the game variable `SummonSerial`, which only goes up, so names never repeat. Checked headlessly: a second summon after Tethered wore off now puts a second phantom on the map.
+
+Ewan's, Knoll's and the MyUnit phantom summons use one fixed name per summoner (`phantom_<unit>`), so they cannot summon a second phantom while the first is alive. Left as is.
+
+---
+
+# Azuth's Magic debuff stayed after his summon died (2026-12-03)
+
+Reported: Tethered (-10 Magic per stack) was not removed when Azuth's summon died. `Global Tethered_Remove` (unit death) only ran for units with the `Summon` tag, and the phantom classes `Phantom_Azuth1/2/3` do not have it. The Elder Lich summon makes a plain `Lich`, but the event looked for `Lich_Azuth`, so its 3 stacks never came off either.
+
+Project data: the event now recognises Azuth's summons by name (`phantom_<n>Azuth`, `Skeleton_<n>Azuth`, `ElderLich_<n>Azuth`) and removes 1, 2 or 3 stacks to match what each summon gave. Call From The Grave's phantoms (`phantom1_Azuth` and so on) give no Tethered and are not matched, and neither is an ordinary enemy Lich. Checked headlessly: a phantom's death takes Azuth from 1 Magic back to 11, and an enemy's death leaves Tethered alone.
