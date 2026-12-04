@@ -2,12 +2,21 @@
     {
         "nid": "Slayer_Helmet",
         "name": "Slayer Helmet",
-        "desc": "monsters die if they are less than half HP after combat\nexcludes bosses",
+        "desc": "monsters die if they are less than quarter HP after combat when you initiate\nexcludes bosses",
         "icon_nid": null,
         "icon_index": [
             0,
             0
         ],
-        "components": []
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "event_after_initiated_combat",
+                "Global DeathEirika"
+            ]
+        ]
     }
 ]

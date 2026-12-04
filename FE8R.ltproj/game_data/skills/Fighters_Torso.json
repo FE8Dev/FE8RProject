@@ -2,12 +2,25 @@
     {
         "nid": "Fighters_Torso",
         "name": "Fighter's Torso",
-        "desc": "add STR/4 to CON",
+        "desc": "gain +1 CON when hit, and another +1 CON after every combat. max 20 stacks, resets on chapter end.",
         "icon_nid": null,
         "icon_index": [
             0,
             0
         ],
-        "components": []
+        "components": [
+            [
+                "gain_skill_after_take_damage",
+                "Fighter_Torso_stack"
+            ],
+            [
+                "gain_skill_after_combat",
+                "Fighter_Torso_stack"
+            ],
+            [
+                "class_skill",
+                null
+            ]
+        ]
     }
 ]

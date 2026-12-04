@@ -2,11 +2,11 @@
     {
         "nid": "Fremennik_Axe_C",
         "name": "Granite Maul",
-        "desc": "free action",
-        "icon_nid": null,
+        "desc": "A warhammer imbued with an earth gem.\n<green>Skills:</><icon>War Blow</> <orange>Element:</><icon>Rock</>\n<violet>Inflicts:</><icon>Stun</><icon>Rock</>(AOE:3) <red>Effective:</><icon>Frozen</>\n<pink>Misc:</><icon>Heavy</> STR + DEF/3 (Total Power:<red>{e:(unit.get_stat('STR') + (unit.get_stat('DEF')//3))}</>), free action.",
+        "icon_nid": "Axes Sheet",
         "icon_index": [
-            0,
-            0
+            2,
+            4
         ],
         "components": [
             [
@@ -18,6 +18,38 @@
                 null
             ],
             [
+                "level_exp",
+                null
+            ],
+            [
+                "damage",
+                15
+            ],
+            [
+                "hit",
+                100
+            ],
+            [
+                "weapon_type",
+                "Axe"
+            ],
+            [
+                "weapon_rank",
+                "D"
+            ],
+            [
+                "weight",
+                17
+            ],
+            [
+                "crit",
+                0
+            ],
+            [
+                "wexp",
+                2
+            ],
+            [
                 "min_range",
                 1
             ],
@@ -26,59 +58,83 @@
                 1
             ],
             [
-                "damage",
-                5
+                "battle_cast_anim",
+                "ThrowingAxe"
             ],
             [
-                "hit",
-                90
+                "no_double",
+                null
             ],
             [
-                "crit",
-                0
-            ],
-            [
-                "weight",
-                5
-            ],
-            [
-                "weapon_type",
-                "Axe"
-            ],
-            [
-                "weapon_rank",
-                "C"
-            ],
-            [
-                "wexp",
-                1
-            ],
-            [
-                "prf_unit",
+                "statuses_on_hit",
                 [
-                    "FremennikZerker"
+                    "Stun",
+                    "Rock_Punctures"
                 ]
             ],
             [
                 "item_tags",
                 [
+                    "Warhammer",
                     "Earth"
                 ]
             ],
             [
-                "level_exp",
-                null
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Frozen"
+                    ],
+                    "effective_multiplier": 3,
+                    "effective_bonus_damage": 5,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ],
+            [
+                "shove",
+                1
             ],
             [
                 "multi_status_on_equip",
                 [
-                    "Power_Chop_E"
+                    "War_Blow",
+                    "Blade_Vantage_Effect"
                 ]
+            ],
+            [
+                "self_status_on_hit",
+                "Rock_AOE_Splash"
+            ],
+            [
+                "alternate_damage_formula",
+                "STR_DEF_WEAK"
             ],
             [
                 "multi_desc_skill",
                 [
-                    "Power_Chop_E"
+                    "War_Blow",
+                    "Stun",
+                    "Flinch",
+                    "Rock_Punctures"
+                ]
+            ],
+            [
+                "menu_after_combat",
+                null
+            ],
+            [
+                "attack_after_combat",
+                null
+            ],
+            [
+                "cooldown",
+                2
+            ],
+            [
+                "prf_unit",
+                [
+                    "FremennikZerker"
                 ]
             ]
         ]

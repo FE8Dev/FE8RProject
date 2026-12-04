@@ -2,12 +2,29 @@
     {
         "nid": "Bones_to_Peaches",
         "name": "Bones to Peaches",
-        "desc": "units dying nearby heal you and your allies for a small amount.",
+        "desc": "units dying nearby heal you and your allies for a small amount.\naura de rango 5, cure un 20% a aliados si un enemigo muere",
         "icon_nid": null,
         "icon_index": [
             0,
             0
         ],
-        "components": []
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "aura",
+                "Delete_Please"
+            ],
+            [
+                "aura_range",
+                3
+            ],
+            [
+                "aura_target",
+                "unit"
+            ]
+        ]
     }
 ]

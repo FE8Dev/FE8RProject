@@ -2,8 +2,8 @@
     {
         "nid": "Fremennik_Sword_SS",
         "name": "Blade of Saeldor",
-        "desc": "",
-        "icon_nid": null,
+        "desc": "<green>Skills:</><icon>FSSS</>\n<pink>Misc:</>STR + CON (<red>{e:(unit.get_stat('STR') + (unit.get_stat('CON')))}</>), </><icon>skill_icons 5, 13</>.",
+        "icon_nid": "Atlus Weapons",
         "icon_index": [
             0,
             0
@@ -23,23 +23,27 @@
             ],
             [
                 "max_range",
-                1
+                2
             ],
             [
                 "damage",
-                5
+                24
             ],
             [
                 "hit",
-                90
+                110
             ],
             [
                 "crit",
-                0
+                22
             ],
             [
                 "weight",
-                5
+                16
+            ],
+            [
+                "level_exp",
+                null
             ],
             [
                 "weapon_type",
@@ -50,8 +54,20 @@
                 "SS"
             ],
             [
-                "wexp",
-                1
+                "multi_status_on_equip",
+                [
+                    "Flash_Step_SS",
+                    "Crit_Damage_Bonus_50_hide"
+                ]
+            ],
+            [
+                "stat_change",
+                [
+                    [
+                        "SPD",
+                        10
+                    ]
+                ]
             ],
             [
                 "prf_unit",
@@ -60,20 +76,12 @@
                 ]
             ],
             [
-                "item_tags",
-                [
-                    "Dark"
-                ]
+                "wexp",
+                2
             ],
             [
-                "level_exp",
-                null
-            ],
-            [
-                "multi_status_on_equip",
-                [
-                    "Flash_Step_SS"
-                ]
+                "alternate_damage_formula",
+                "STR_CON_STRONG"
             ],
             [
                 "multi_desc_skill",

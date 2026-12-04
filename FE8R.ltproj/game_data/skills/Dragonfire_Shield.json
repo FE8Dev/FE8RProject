@@ -2,12 +2,25 @@
     {
         "nid": "Dragonfire_Shield",
         "name": "Dragonfire Shield",
-        "desc": "immune to damage from dragons, when attacked by a dragon gain a big buff",
+        "desc": "immune to damage from dragons, when attacked by a dragon gain a big buff\nincremento de 15 a STR; SPD; DEF; RES y CON. maximo de acumulaciones: 5.",
         "icon_nid": null,
         "icon_index": [
             0,
             0
         ],
-        "components": []
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "ignore_damage",
+                null
+            ],
+            [
+                "combat_condition",
+                "False"
+            ]
+        ]
     }
 ]
